@@ -27,8 +27,10 @@ fn make_icon() -> Result<Icon, String> {
 pub fn build() -> Result<TrayIcon, String> {
     let menu = Menu::new();
     let show = MenuItem::with_id("show_overlay", "Show action bar", true, None);
+    let settings = MenuItem::with_id("settings", "Settings", true, None);
     let quit = MenuItem::with_id("quit", "Exit", true, None);
     menu.append(&show).map_err(|e| e.to_string())?;
+    menu.append(&settings).map_err(|e| e.to_string())?;
     menu.append(&PredefinedMenuItem::separator()).map_err(|e| e.to_string())?;
     menu.append(&quit).map_err(|e| e.to_string())?;
 
@@ -42,7 +44,7 @@ pub fn build() -> Result<TrayIcon, String> {
         .map_err(|e| format!("tray: {e}"))
 }
 
-pub fn pump(quit: &mut bool, show: &mut bool) {
+pub fn pump(quit: &mut bool, show: &mut bool, settings: &mut bool) {
     let receiver = tray_icon::TrayIconEvent::receiver();
     while let Ok(ev) = receiver.try_recv() {
         if let tray_icon::TrayIconEvent::Click {
@@ -58,6 +60,7 @@ pub fn pump(quit: &mut bool, show: &mut bool) {
     while let Ok(ev) = menu_receiver.try_recv() {
         match ev.id().as_ref() {
             "show_overlay" => *show = true,
+            "settings" => *settings = true,
             "quit" => *quit = true,
             _ => {}
         }

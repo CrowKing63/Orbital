@@ -211,6 +211,45 @@ pub fn export_actions(settings: &AppSettings) -> String {
     serde_json::to_string_pretty(&settings.actions).unwrap_or_default()
 }
 
+pub fn apply_startup(enable: bool) -> Result<(), String> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{
+        RegCreateKeyExW, RegDeleteValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_WRITE,
+        REG_VALUE_TYPE,
+    };
+    let path = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
+    let mut key = HKEY::default();
+    unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            path,
+            None,
+            None,
+            windows::Win32::System::Registry::REG_OPEN_CREATE_OPTIONS(0),
+            KEY_WRITE,
+            None,
+            &mut key,
+            None,
+        )
+    }
+        .ok()
+        .map_err(|e| e.to_string())?;
+    let result = if enable {
+        let exe = std::env::current_exe()
+            .map_err(|e| e.to_string())?
+            .to_string_lossy()
+            .into_owned();
+        let value = format!("\"{exe}\"");
+        let bytes = value.encode_utf16().chain(std::iter::once(0)).collect::<Vec<_>>();
+        let data = unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const u8, bytes.len() * 2) };
+        unsafe { RegSetValueExW(key, w!("Orbital"), None, REG_VALUE_TYPE(1), Some(data)) }
+    } else {
+        unsafe { RegDeleteValueW(key, w!("Orbital")) }
+    };
+    let _ = unsafe { windows::Win32::System::Registry::RegCloseKey(key) };
+    result.ok().map_err(|e| e.to_string())
+}
+
 pub fn import_actions(json: &str, replace: bool, settings: &mut AppSettings) -> Result<(), String> {
     let mut imported: Vec<ActionProfile> =
         serde_json::from_str(json).map_err(|e| format!("Invalid JSON format: {e}"))?;

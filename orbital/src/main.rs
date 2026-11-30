@@ -1,4 +1,7 @@
-use orbital::{actions, automation, clipboard, config, hooks, overlay, trace, tray, triggers};
+use orbital::{
+    actions, automation, clipboard, config, dpapi, hooks, llm, overlay, popup, settings, sounds,
+    trace, tray, triggers,
+};
 
 use std::path::PathBuf;
 use std::process::{Child, Command};
@@ -6,22 +9,34 @@ use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, GetWindowRect, GetWindowTextW,
-    PeekMessageW, TranslateMessage, DispatchMessageW, MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN,
-    WM_QUIT, GA_ROOT,
+    DispatchMessageW, GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, GetWindowRect,
+    PeekMessageW, TranslateMessage, MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, WM_QUIT, GA_ROOT,
 };
+
+struct LlmOutcome {
+    action_index: usize,
+    text: Result<String, String>,
+    capture: Option<automation::CaptureResult>,
+    anchor: (i32, i32, i32, i32),
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--overlay") {
-        let state_path = arg_value(&args, "--state").unwrap_or_default();
-        let dismiss_path = arg_value(&args, "--dismiss").unwrap_or_default();
-        let state = std::fs::read_to_string(&state_path)
-            .ok()
-            .and_then(|json| serde_json::from_str::<overlay::OverlayState>(&json).ok())
-            .unwrap_or_default();
-        let code = overlay::run_overlay(state, PathBuf::from(&dismiss_path));
+        let state = read_state::<overlay::OverlayState>(&args, "--state");
+        let dismiss = arg_value(&args, "--dismiss").unwrap_or_default();
+        let code = overlay::run_overlay(state, PathBuf::from(dismiss));
         std::process::exit(code);
+    }
+    if args.iter().any(|a| a == "--settings") {
+        let code = settings::run();
+        std::process::exit(code);
+    }
+    if args.iter().any(|a| a == "--popup") {
+        if let Some(state) = read_state_optional::<popup::PopupState>(&args, "--state") {
+            popup::run(state);
+        }
+        return;
     }
     run_parent();
 }
@@ -31,6 +46,16 @@ fn arg_value(args: &[String], name: &str) -> Option<String> {
         .position(|a| a == name)
         .and_then(|i| args.get(i + 1))
         .cloned()
+}
+
+fn read_state<T: serde::de::DeserializeOwned + Default>(args: &[String], name: &str) -> T {
+    read_state_optional(args, name).unwrap_or_default()
+}
+
+fn read_state_optional<T: serde::de::DeserializeOwned>(args: &[String], name: &str) -> Option<T> {
+    let path = arg_value(args, name)?;
+    let json = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&json).ok()
 }
 
 fn run_parent() {
@@ -63,8 +88,12 @@ fn run_parent() {
     let pid = std::process::id();
     let state_path = std::env::temp_dir().join(format!("orbital-overlay-state-{pid}.json"));
     let dismiss_path = std::env::temp_dir().join(format!("orbital-overlay-dismiss-{pid}.flag"));
+    let popup_state_path = std::env::temp_dir().join(format!("orbital-popup-state-{pid}.json"));
+    let (llm_tx, llm_rx) = std::sync::mpsc::channel::<LlmOutcome>();
 
     let mut child: Option<Child> = None;
+    let mut settings_child: Option<Child> = None;
+    let mut popup_child: Option<Child> = None;
     let mut visible: Vec<usize> = Vec::new();
     let mut last_capture: Option<automation::CaptureResult> = None;
     let mut last_trigger = Instant::now().checked_sub(std::time::Duration::from_secs(1)).unwrap();
@@ -72,26 +101,69 @@ fn run_parent() {
     let mut spawned_at = last_trigger;
     let mut quit = false;
     let mut show_from_tray = false;
+    let mut show_settings = false;
 
     while !quit {
         if let Some(c) = child.as_mut() {
-            match c.try_wait() {
-                Ok(Some(status)) => {
-                    let code = status.code().unwrap_or(0);
-                    trace::log(format!("overlay exited: {code}"));
-                    child = None;
-                    if code >= 100 && code < 200 {
-                        if let Some(index) = visible.get((code - 100) as usize).copied() {
-                            if let Some(action) = settings.actions.get(index).cloned() {
-                                execute(&action, last_capture.as_ref());
+            if let Ok(Some(status)) = c.try_wait() {
+                let code = status.code().unwrap_or(0);
+                trace::log(format!("overlay exited: {code}"));
+                child = None;
+                if code >= 100 && code < 200 {
+                    if let Some(index) = visible.get((code - 100) as usize).copied() {
+                        if let Some(action) = settings.actions.get(index).cloned() {
+                            let point = cursor_point();
+                            let anchor = overlay_rect()
+                                .map(|r| (r.left, r.top, r.right, r.bottom))
+                                .unwrap_or((point.0, point.1 - 56, point.0 + 400, point.1));
+                            let used_llm = execute(
+                                &action,
+                                last_capture.as_ref(),
+                                &settings,
+                                &llm_tx,
+                                index,
+                                point,
+                                anchor,
+                            );
+                            if !used_llm && settings.sound_enabled {
+                                sounds::play(sounds::SoundKind::Action);
                             }
                         }
-                        visible.clear();
-                        last_dismiss = Instant::now();
                     }
+                    visible.clear();
+                    last_dismiss = Instant::now();
                 }
-                Ok(None) => {}
-                Err(e) => trace::log(format!("wait error: {e}")),
+            }
+        }
+
+        if let Some(c) = settings_child.as_mut() {
+            if let Ok(Some(status)) = c.try_wait() {
+                let code = status.code().unwrap_or(0);
+                settings_child = None;
+                if code == 42 {
+                    quit = true;
+                } else {
+                    let (loaded, recovered) = config::load();
+                    if recovered {
+                        trace::log("settings recovered");
+                    }
+                    settings = loaded;
+                    hooks::configure_hotkey(settings.hotkey_modifiers, settings.hotkey_virtual_key);
+                    trace::log("settings reloaded");
+                }
+            }
+        }
+
+        if let Some(c) = popup_child.as_mut() {
+            if let Ok(Some(_)) = c.try_wait() {
+                popup_child = None;
+            }
+        }
+
+        while let Ok(outcome) = llm_rx.try_recv() {
+            apply_llm_result(outcome, &settings, &popup_state_path, &mut popup_child);
+            if settings.sound_enabled {
+                sounds::play(sounds::SoundKind::Action);
             }
         }
 
@@ -151,12 +223,11 @@ fn run_parent() {
             }
         }
 
-        tray::pump(&mut quit, &mut show_from_tray);
+        tray::pump(&mut quit, &mut show_from_tray, &mut show_settings);
         if show_from_tray {
             show_from_tray = false;
             let point = cursor_point();
-            let capture = automation::capture();
-            last_capture = capture;
+            last_capture = automation::capture();
             let decision = triggers::TriggerDecision::input_field(false);
             let actions = visible_actions(&settings, decision);
             if child.is_none() {
@@ -165,12 +236,19 @@ fn run_parent() {
                 spawned_at = Instant::now();
             }
         }
+        if show_settings {
+            show_settings = false;
+            if settings_child.is_none() {
+                settings_child = spawn_child("--settings", &[]);
+            }
+        }
     }
 
     trace::log("parent exiting");
     hooks::uninstall();
     let _ = std::fs::remove_file(&state_path);
     let _ = std::fs::remove_file(&dismiss_path);
+    let _ = std::fs::remove_file(&popup_state_path);
     drop(tray_icon);
 }
 
@@ -224,8 +302,6 @@ fn handle_trigger(
     let point_info = automation::point_element(point);
     let hwnd = unsafe { windows::Win32::UI::WindowsAndMessaging::WindowFromPoint(POINT { x: point.0, y: point.1 }) };
     let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
-    let hwnd_class = class_of(hwnd);
-    let root_class = class_of(root);
     let verification = capture.has_selection || automation::selection_bounds().is_some();
     let focused = Some(triggers::FocusInfo {
         control_type: automation::control_type_of(capture.control_type),
@@ -235,8 +311,8 @@ fn handle_trigger(
         bounds: capture.selection_rect.map(|r| (r.left, r.top, r.right, r.bottom)),
     });
     let decision = triggers::classify(
-        &hwnd_class,
-        &root_class,
+        &class_of(hwnd),
+        &class_of(root),
         "",
         point,
         focused,
@@ -249,11 +325,8 @@ fn handle_trigger(
         point_info.and_then(|p| p.parent_control_type),
     );
     trace::log(format!(
-        "trigger {event:?} decision={decision:?} selected={:?} document={:?} element={:?} class={:?}",
-        capture.selected_text,
-        capture.document_text,
-        capture.element_name,
-        capture.class_name
+        "trigger {event:?} decision={decision:?} selected={:?}",
+        capture.selected_text
     ));
     if decision.case == triggers::TriggerCase::Unsupported {
         return;
@@ -272,12 +345,13 @@ fn visible_actions(
     settings: &config::AppSettings,
     decision: triggers::TriggerDecision,
 ) -> Vec<(usize, config::ActionProfile)> {
+    let allow_llm = !settings.encrypted_api_key.is_empty();
     settings
         .actions
         .iter()
         .enumerate()
         .filter(|(_, action)| {
-            actions::is_visible(action, decision.is_editable, decision.has_text, false)
+            actions::is_visible(action, decision.is_editable, decision.has_text, allow_llm)
         })
         .map(|(index, action)| (index, action.clone()))
         .collect()
@@ -336,32 +410,159 @@ fn spawn_overlay(
         .ok()
 }
 
-fn execute(action: &config::ActionProfile, capture: Option<&automation::CaptureResult>) {
-    let selected = capture
-        .map(|c| c.selected_text.as_str())
-        .unwrap_or_default();
+fn spawn_child(mode: &str, args: &[&std::path::Path]) -> Option<Child> {
+    let exe = std::env::current_exe().ok()?;
+    let mut command = Command::new(exe);
+    command.arg(mode);
+    for arg in args {
+        command.arg(arg);
+    }
+    command.spawn().ok()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute(
+    action: &config::ActionProfile,
+    capture: Option<&automation::CaptureResult>,
+    settings: &config::AppSettings,
+    llm_tx: &std::sync::mpsc::Sender<LlmOutcome>,
+    index: usize,
+    point: (i32, i32),
+    anchor: (i32, i32, i32, i32),
+) -> bool {
+    let selected = capture.map(|c| c.selected_text.as_str()).unwrap_or_default();
     let action_type = action.action_type();
-    let ok = match action_type {
-        actions::ActionType::DirectCopy => clipboard::copy_to_clipboard(selected),
-        actions::ActionType::Cut => {
-            clipboard::copy_to_clipboard(selected) && clipboard::send_vk(0x2E)
+    match action_type {
+        actions::ActionType::DirectCopy => {
+            clipboard::copy_to_clipboard(selected);
         }
-        actions::ActionType::Paste => clipboard::paste(),
-        actions::ActionType::SimulateKey => match actions::simulate_key_vk(&action.prompt_format) {
-            Some(vk) => clipboard::send_vk(vk),
-            None => false,
-        },
-        actions::ActionType::SelectAll => clipboard::select_all(),
+        actions::ActionType::Cut => {
+            clipboard::copy_to_clipboard(selected);
+            clipboard::send_vk(0x2E);
+        }
+        actions::ActionType::Paste => {
+            clipboard::paste();
+        }
+        actions::ActionType::SimulateKey => {
+            if let Some(vk) = actions::simulate_key_vk(&action.prompt_format) {
+                clipboard::send_vk(vk);
+            }
+        }
+        actions::ActionType::SelectAll => {
+            clipboard::select_all();
+        }
         actions::ActionType::Browser => {
             clipboard::browser_search(selected);
-            true
         }
         _ => {
-            trace::log(format!("LLM action {} not available in phase 1", action.name));
-            false
+            let (prompt, system) = actions::build_prompt(action, selected);
+            let api_key = dpapi::unprotect(&settings.encrypted_api_key).unwrap_or_default();
+            let request = llm::LlmRequest {
+                base_url: settings.api_base_url.clone(),
+                api_key,
+                model: settings.model_name.clone(),
+                prompt,
+                system,
+            };
+            let tx = llm_tx.clone();
+            let captured = capture.cloned();
+            std::thread::spawn(move || {
+                let text = llm::call(&request);
+                let _ = tx.send(LlmOutcome {
+                    action_index: index,
+                    text,
+                    capture: captured,
+                    anchor,
+                });
+            });
+            trace::log(format!("LLM request dispatched: {}", action.name));
+            return true;
+        }
+    }
+    trace::log(format!("executed {} point={:?}", action.name, point));
+    false
+}
+
+fn apply_llm_result(
+    outcome: LlmOutcome,
+    settings: &config::AppSettings,
+    popup_path: &std::path::Path,
+    popup_child: &mut Option<Child>,
+) {
+    let text = match outcome.text {
+        Ok(text) => text,
+        Err(error) => {
+            trace::log(format!("LLM failed: {error}"));
+            return;
         }
     };
-    trace::log(format!("executed {} ok={ok}", action.name));
+    let action = match settings.actions.get(outcome.action_index) {
+        Some(action) => action.clone(),
+        None => return,
+    };
+    match action.action_type() {
+        actions::ActionType::Replace => {
+            automation::replace_selection(&text);
+            trace::log("LLM Replace applied");
+        }
+        actions::ActionType::Copy => {
+            clipboard::copy_to_clipboard(&text);
+            trace::log("LLM result copied");
+        }
+        _ => {
+            if popup_child.is_some() {
+                return;
+            }
+            let selection = outcome
+                .capture
+                .as_ref()
+                .and_then(|c| c.selection_rect)
+                .map(|r| popup::RectData {
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                });
+            let action_bar = popup::RectData {
+                left: outcome.anchor.0,
+                top: outcome.anchor.1,
+                right: outcome.anchor.2,
+                bottom: outcome.anchor.3,
+            };
+            let cursor = cursor_point();
+            let size = (420, 180);
+            let (x, y) = popup::calculate_position(
+                settings.popup_placement,
+                cursor,
+                selection,
+                Some(action_bar),
+                popup::work_area(),
+                size,
+            );
+            let state = popup::PopupState {
+                text: text.clone(),
+                mode: settings.popup_placement,
+                cursor,
+                selection,
+                action_bar: Some(action_bar),
+                x,
+                y,
+                width: size.0 as f32,
+                height: size.1 as f32,
+                auto_close_seconds: if settings.popup_auto_close_enabled {
+                    Some(settings.popup_auto_close_seconds)
+                } else {
+                    None
+                },
+            };
+            if let Ok(json) = serde_json::to_string(&state) {
+                if std::fs::write(popup_path, json).is_ok() {
+                    *popup_child = spawn_child("--popup", &[popup_path]);
+                }
+            }
+            trace::log("LLM popup opened");
+        }
+    }
 }
 
 fn dismiss(path: &std::path::Path, last_dismiss: &mut Instant, overlay_running: bool) {
@@ -398,11 +599,4 @@ fn overlay_rect() -> Option<RECT> {
     let mut rect = RECT::default();
     unsafe { GetWindowRect(hwnd, &mut rect) }.ok()?;
     Some(rect)
-}
-
-#[allow(dead_code)]
-fn window_title(hwnd: HWND) -> String {
-    let mut buf = [0u16; 256];
-    let n = unsafe { GetWindowTextW(hwnd, &mut buf) };
-    String::from_utf16_lossy(&buf[..n as usize])
 }
