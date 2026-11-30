@@ -14,7 +14,6 @@ namespace Orbital
         private static readonly System.Windows.Media.FontFamily _iconFont = new System.Windows.Media.FontFamily("Segoe MDL2 Assets");
         private static readonly System.Windows.Media.FontFamily _emojiFont = new System.Windows.Media.FontFamily("Segoe UI Emoji");
 
-        // Returns MDL2 font for private-use-area characters (U+E000–U+F8FF), emoji font otherwise.
         private static System.Windows.Media.FontFamily ResolveIconFont(string icon)
         {
             foreach (char c in icon)
@@ -46,8 +45,6 @@ namespace Orbital
 
             foreach (var action in actions)
             {
-                // Hide actions that write to the target document when the target is read-only.
-                // Replace simulates Ctrl+V (writes), so it is also excluded from read-only contexts.
                 bool requiresWrite = action.ActionType == ActionType.Paste       ||
                                      action.ActionType == ActionType.Cut         ||
                                      action.ActionType == ActionType.SimulateKey ||
@@ -55,7 +52,6 @@ namespace Orbital
                 if (requiresWrite && !isEditable)
                     continue;
 
-                // Separator before every button except the first visible one
                 if (!firstVisible)
                 {
                     ButtonPanel.Children.Add(new Border
@@ -68,7 +64,6 @@ namespace Orbital
                     });
                 }
 
-                // Create content with icon if available
                 object content;
                 bool showIcon = !string.IsNullOrEmpty(action.Icon)
                     && action.DisplayMode != ButtonDisplayMode.TextOnly;
@@ -107,8 +102,6 @@ namespace Orbital
                     content = action.Name;
                 }
 
-                // Hide actions that need a text selection when nothing is selected.
-                // (IsSelectionRequired is false only for Paste.)
                 if (action.IsSelectionRequired && !hasText)
                     continue;
 
@@ -131,7 +124,6 @@ namespace Orbital
         {
             PopulateBarButtons(isEditable, hasText);
 
-            // 측정을 위해 화면 밖에서 불투명도 0으로 먼저 표시
             Opacity = 0;
             Left = -9999;
             Top = -9999;
@@ -145,11 +137,9 @@ namespace Orbital
             double cursorX = mouseX * dpiX;
             double cursorY = mouseY * dpiY;
 
-            // 커서 위, 수평 중앙 정렬
             double left = cursorX - ActualWidth / 2;
             double top  = cursorY - ActualHeight - 8;
 
-            // 화면 경계 보정 (모니터 인식)
             var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(mouseX, mouseY));
             double workAreaLeft = screen.WorkingArea.Left * dpiX;
             double workAreaTop = screen.WorkingArea.Top * dpiY;
@@ -157,7 +147,7 @@ namespace Orbital
 
             left = Math.Max(workAreaLeft + 4, Math.Min(left, workAreaRight - ActualWidth - 4));
             if (top < workAreaTop + 4)
-                top = cursorY + 8; // 위쪽 공간 부족 → 아래 표시
+                top = cursorY + 8;
 
             Left = left;
             Top = top;
@@ -171,14 +161,13 @@ namespace Orbital
 
             Hide();
 
-            // Select All: simulate Ctrl+A, then re-show the action bar with full selection
             if (action.ActionType == ActionType.SelectAll)
             {
                 await Task.Run(async () =>
                 {
-                    await System.Threading.Tasks.Task.Delay(100); // let focus return to target window
+                    await System.Threading.Tasks.Task.Delay(100);
                     ClipboardHelper.SimulateSelectAll();
-                    await System.Threading.Tasks.Task.Delay(150); // let selection settle
+                    await System.Threading.Tasks.Task.Delay(150);
                     var pos = System.Windows.Forms.Cursor.Position;
                     Dispatcher.Invoke(() => ShowAtCursor(pos.X, pos.Y, isEditable: true, hasText: true));
                 });
@@ -198,7 +187,6 @@ namespace Orbital
             {
                 if (_actionExecutor != null)
                 {
-                    // Capture WPF window metrics on the UI thread before Task.Run.
                     PresentationSource? source = PresentationSource.FromVisual(this);
                     double toDeviceX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
                     double toDeviceY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
@@ -213,11 +201,10 @@ namespace Orbital
                         string text = string.Empty;
                         if (action.IsSelectionRequired)
                         {
-                            // Wait for focus to return to the source window before reading
                             await System.Threading.Tasks.Task.Delay(120);
                             text = ClipboardHelper.GetSelectedText();
                             if (string.IsNullOrWhiteSpace(text))
-                                return; // Nothing selected — abort silently
+                                return;
                         }
                         await _actionExecutor.ExecuteAsync(action, text, actionBarBounds);
                     });
@@ -237,7 +224,6 @@ namespace Orbital
 
         private void PillBorder_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            // 비주얼 트리를 타고 올라가서 Button 조상이 있으면 버튼 클릭 — 건드리지 않음
             DependencyObject? source = e.OriginalSource as DependencyObject;
             while (source != null)
             {
@@ -249,9 +235,6 @@ namespace Orbital
 
         private async void Window_Deactivated(object sender, EventArgs e)
         {
-            // Delay briefly so that transient focus steals (notification toasts, UAC prompts)
-            // don't immediately dismiss the popup. If the window re-activates within the
-            // delay, the dismiss is cancelled.
             await System.Threading.Tasks.Task.Delay(100);
             if (!IsActive)
                 Hide();

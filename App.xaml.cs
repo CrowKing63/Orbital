@@ -65,11 +65,6 @@ namespace Orbital
             OutsideSelection,
         }
 
-        /// <summary>
-        /// Target classification for a trigger gesture. Exactly two cases produce a popup.
-        /// HasText only controls button visibility for Case B; Case A must show even with
-        /// no selection so Paste / Select All remain available.
-        /// </summary>
         private readonly struct TriggerDecision
         {
             public TriggerCase Case { get; }
@@ -96,8 +91,6 @@ namespace Orbital
         private static readonly HashSet<string> _supportedLanguages =
             new() { "en", "ko", "ja", "zh", "es", "fr", "de", "pt", "ru", "it" };
 
-        /// <summary>Win32 class names of browser windows that support text selection.
-        /// Used as a fast-path to skip expensive UIA IPC calls.</summary>
         private static readonly HashSet<string> s_browserClasses =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -159,7 +152,6 @@ namespace Orbital
                     Loc.Get("Str_SettingsRecoveryTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
 
-            // Sync startup registry with settings
             if (SettingsManager.CurrentSettings.RunAtStartup != SettingsManager.IsStartupRegistryEnabled())
             {
                 SettingsManager.ApplyStartupRegistry(SettingsManager.CurrentSettings.RunAtStartup);
@@ -192,7 +184,6 @@ namespace Orbital
                 return;
             }
 
-            // Keyboard hook is best-effort; failures are non-fatal (mouse-only mode still works)
             SystemHookManager.StartKeyboardHook(out _);
         }
 
@@ -213,7 +204,7 @@ namespace Orbital
             dicts.Insert(0, new ResourceDictionary { Source = new Uri(path, UriKind.Relative) });
             (Current as App)?.UpdateTrayIcon(resolved);
 
-            SettingsManager.CurrentSettings.Theme = themeName; // "System" 그대로 저장
+            SettingsManager.CurrentSettings.Theme = themeName;
         }
 
         public static void ApplyLanguage(string languageCode)
@@ -233,7 +224,6 @@ namespace Orbital
 
             SettingsManager.CurrentSettings.Language = lang;
 
-            // Rebuild WinForms tray menu (DynamicResource doesn't apply to WinForms)
             (Current as App)?.RebuildTrayMenu();
         }
 
@@ -324,7 +314,6 @@ namespace Orbital
                 string json = await http.GetStringAsync(latestUrl);
                 var release = JObject.Parse(json);
 
-                // Only update from stable releases.
                 if ((bool?)release["prerelease"] == true) return;
 
                 string? tag = (string?)release["tag_name"];
@@ -336,7 +325,6 @@ namespace Orbital
                 string? url = UpdateChecker.FindSetupAssetUrl(release, version);
                 if (url == null) return;
 
-                // Download the new installer to a temp file.
                 string installerPath = Path.Combine(Path.GetTempPath(), $"Orbital-{version}-Setup.exe");
                 using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
                 response.EnsureSuccessStatusCode();
@@ -357,14 +345,9 @@ namespace Orbital
                         WinForms.ToolTipIcon.Info);
                 });
             }
-            catch { /* Update check is best-effort — ignore all errors */ }
+            catch {  }
         }
 
-        /// <summary>
-        /// Launches the downloaded installer silently, then shuts the app down.
-        /// The installer waits for this process to exit, upgrades in place, and
-        /// relaunches the app via a restart flag file (see Orbital.iss).
-        /// </summary>
         private void ApplyPendingUpdate()
         {
             if (!_pendingUpdate.HasValue) return;
@@ -372,7 +355,6 @@ namespace Orbital
 
             try
             {
-                // Flag file consumed by the installer's post-install step to relaunch the app.
                 File.WriteAllText(Path.Combine(Path.GetTempPath(), "orbital-update-restart.flag"), version);
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installerPath)
                 {
@@ -380,7 +362,7 @@ namespace Orbital
                     UseShellExecute = false
                 });
             }
-            catch { /* If the installer fails to start, just exit normally. */ }
+            catch {  }
 
             Dispatcher.Invoke(Shutdown);
         }
@@ -396,7 +378,6 @@ namespace Orbital
 
         private void RebuildActionExecutor()
         {
-            // Dispose old service if it exists
             if (_actionExecutor?.LlmService is IDisposable disposable)
             {
                 disposable.Dispose();
@@ -427,7 +408,6 @@ namespace Orbital
             }
         }
 
-        /// <summary>Pushes current hotkey settings from AppSettings into SystemHookManager.</summary>
         public static void ApplyHotkeySettings()
         {
             SystemHookManager.HotkeyModifiers  = SettingsManager.CurrentSettings.HotkeyModifiers;
@@ -493,10 +473,6 @@ namespace Orbital
             }
         }
 
-        /// <summary>
-        /// Rebuilds the WinForms tray context menu with the currently active language strings.
-        /// Called on startup and whenever the language is changed.
-        /// </summary>
         internal void RebuildTrayMenu()
         {
             if (_notifyIcon == null) return;
@@ -534,12 +510,9 @@ namespace Orbital
             });
         }
 
-        // ── Event handlers ───────────────────────────────────────────────────────
 
         private void SystemHookManager_OnAnyMouseDown(object? sender, SystemHookManager.MousePoint e)
         {
-            // The third click of a chain must not dismiss the popup opened by the second
-            // click — the OS is completing paragraph selection on this very click.
             if (SystemHookManager.IsTripleClickDown) return;
 
             Dispatcher.BeginInvoke(() =>
@@ -571,7 +544,6 @@ namespace Orbital
         {
             if (!SettingsManager.CurrentSettings.EnableDragTrigger) return;
 
-            // Capture drag-start position now; _buttonDownPos may be overwritten by the next click.
             var down = SystemHookManager.LastButtonDownPos;
             var downClass = SystemHookManager.LastButtonDownHwndClass;
             TriggerSelectionMenu(e.X, e.Y, isKeyboard: false, editCheckX: down.X, editCheckY: down.Y, dragStartHwndClass: downClass);
@@ -581,22 +553,11 @@ namespace Orbital
         {
             if (!SettingsManager.CurrentSettings.EnableDoubleClickTrigger) return;
 
-            // Pass the button-down window class so browser windows hit the fast path in
-            // ClassifyTrigger: Chrome's UIA tree resolves to ControlType.Window at word
-            // positions, which would otherwise be rejected as unsupported.
-            // A double-click is an intentional new-selection gesture: its first click
-            // doubles as the dismiss of any visible popup, so that dismiss must not
-            // suppress this trigger via the 150 ms window.
             var downClass = SystemHookManager.LastButtonDownHwndClass;
             TriggerSelectionMenu(e.X, e.Y, isKeyboard: false, requireEditable: true,
                 dragStartHwndClass: downClass, ignoreDismissSuppression: true);
         }
 
-        /// <summary>
-        /// Third click of the same chain: the OS has just expanded the selection to a
-        /// paragraph. Shares the double-click setting — no separate toggle — and re-runs
-        /// the classifier at the third click point so the popup tracks the final selection.
-        /// </summary>
         private void SystemHookManager_OnTripleClickRelease(object? sender, SystemHookManager.MousePoint e)
         {
             if (!SettingsManager.CurrentSettings.EnableDoubleClickTrigger) return;
@@ -622,9 +583,6 @@ namespace Orbital
         {
             if (!SettingsManager.CurrentSettings.EnableLongPressTrigger) return;
 
-            // Run IsOverEditableControl on a background thread to avoid blocking the hook callback.
-            // Then go through TriggerSelectionMenu so CTS cancellation prevents conflicts with
-            // subsequent drag / double-click / keyboard triggers.
             System.Threading.Tasks.Task.Run(() =>
             {
                 if (!IsOverEditableControl(e.X, e.Y)) return;
@@ -656,25 +614,11 @@ namespace Orbital
             });
         }
 
-        /// <summary>
-        /// Shows the popup immediately (no clipboard/UI Automation calls before display).
-        /// Selected text is read lazily when the user clicks an action button.
-        /// <paramref name="isKeyboard"/> = true means a keyboard selection triggered this
-        /// (always editable, so Paste/Cut are shown).
-        /// <paramref name="requireEditable"/> = true (double-click) checks editable on a
-        /// background thread and skips the popup if the target is read-only.
-        /// <paramref name="forceHasText"/> overrides hasText when non-null (used by long-press).
-        /// </summary>
-        /// <param name="editCheckX">X coordinate to use for the editability check.
-        /// For drag selection, pass the drag-start position so the check succeeds even when
-        /// the cursor drifts outside the text field before mouse-up.</param>
         private void TriggerSelectionMenu(int screenX, int screenY, bool isKeyboard,
             bool requireEditable = false, int editCheckX = -1, int editCheckY = -1,
             string dragStartHwndClass = "", bool? forceHasText = null,
             bool ignoreDismissSuppression = false)
         {
-            // Throttle: if another trigger arrived within 80 ms, just cancel the in-flight
-            // task instead of starting a new UIA round-trip that would pile up and lag the mouse.
             if ((DateTime.UtcNow - _lastTriggerAttemptTime).TotalMilliseconds < 80)
             {
                 lock (_selectionLock) { _selectionCts?.Cancel(); }
@@ -682,14 +626,10 @@ namespace Orbital
             }
             _lastTriggerAttemptTime = DateTime.UtcNow;
 
-            // Suppress rapid re-triggers after dismiss (e.g. accidental double-trigger).
-            // Skipped for double-click: its first click doubles as the dismiss of any visible
-            // popup, so that dismiss must not suppress the new selection itself.
             if (!ignoreDismissSuppression &&
                 (DateTime.UtcNow - _lastDismissTime).TotalMilliseconds < 150)
                 return;
 
-            // Fall back to the menu-display position when no explicit check position is given.
             if (editCheckX < 0) editCheckX = screenX;
             if (editCheckY < 0) editCheckY = screenY;
 
@@ -710,12 +650,10 @@ namespace Orbital
 
                 if (forceHasText.HasValue)
                 {
-                    // Long-press already verified an editable control on the hook path.
                     decision = TriggerDecision.InputField(forceHasText.Value);
                 }
                 else
                 {
-                    // Let word selection settle (longer for double-click) before classifying.
                     int delay = requireEditable ? 80 : 25;
                     if (delay > 0) Thread.Sleep(delay);
                     if (token.IsCancellationRequested) return;
@@ -735,14 +673,6 @@ namespace Orbital
             }, token);
         }
 
-        /// <summary>
-        /// Classifies the target of a trigger gesture into one of two supported cases:
-        /// an editable text input, or a text selection outside an input field.
-        /// Anything else returns Unsupported and produces no popup.
-        /// Decision order: focused element, point, browser class, fallback classes.
-        /// The browser class check must come after focus/point so that an empty input
-        /// field in a browser is still classified as a text input (Case A).
-        /// </summary>
         private static TriggerDecision ClassifyTrigger(
             int screenX, int screenY, string hwndClass = "",
             bool isKeyboard = false, bool selectionIntent = true)
@@ -760,15 +690,11 @@ namespace Orbital
                     s_excludedControlClasses.Contains(controlClass))
                     return TriggerDecision.Unsupported;
 
-                // Focused element first. This is the reliable signal in Chromium and modern
-                // WinUI apps where FromPoint only sees the top-level Window. Keyboard gestures
-                // skip the rectangle check because no click is involved.
                 var focusedDecision = ClassifyFocusedElement(screenX, screenY, isKeyboard, selectionIntent);
                 if (focusedDecision.HasValue) return focusedDecision.Value;
 
                 var point = new System.Windows.Point(screenX, screenY);
 
-                // CacheRequest batches property/pattern retrieval into one IPC round-trip.
                 var cacheRequest = new CacheRequest();
                 cacheRequest.Add(AutomationElement.ControlTypeProperty);
                 cacheRequest.Add(AutomationElement.IsKeyboardFocusableProperty);
@@ -799,12 +725,10 @@ namespace Orbital
                             : OutsideSelectionOrUnsupported(selectionIntent);
                     }
 
-                    // WinUI 3 / UWP text areas report as Pane but expose TextPattern.
                     if (controlType == ControlType.Pane &&
                         TryGetCachedPattern<TextPattern>(element, TextPattern.Pattern) != null)
                         return TriggerDecision.InputField(HasRealTextSelection(element));
 
-                    // One-level parent fallback only — deeper walking causes false positives.
                     var parent = TreeWalker.ControlViewWalker.GetParent(element);
                     if (parent != null)
                     {
@@ -827,9 +751,6 @@ namespace Orbital
                     }
                 }
 
-                // Browser: FromPoint often resolves to the top-level Window and focus may be
-                // on browser chrome. Only now fall back to class-based Case B, after the
-                // focused element and point checks have failed to find an input field.
                 if (isBrowser)
                     return OutsideSelectionOrUnsupported(selectionIntent);
 
@@ -841,11 +762,6 @@ namespace Orbital
             catch { return TriggerDecision.Unsupported; }
         }
 
-        /// <summary>
-        /// Case B is valid only when a real selection exists. Returns true when confirmed,
-        /// false when proven absent, and null when verification was unavailable. The caller
-        /// suppresses the popup only on false.
-        /// </summary>
         private static bool? VerifyOutsideSelection(bool selectionIntent)
         {
             if (!selectionIntent) return false;
@@ -860,7 +776,7 @@ namespace Orbital
             }
             catch
             {
-                return viaUia; // null = unknown; keep the popup rather than lose a selection
+                return viaUia;
             }
         }
 
@@ -871,11 +787,6 @@ namespace Orbital
             return TriggerDecision.OutsideSelection(verified ?? true);
         }
 
-        /// <summary>
-        /// Focus-based classification. A mouse gesture must land inside the focused
-        /// control, otherwise a click on a title bar or button would reuse the previously
-        /// focused text control and produce a false Case A.
-        /// </summary>
         private static TriggerDecision? ClassifyFocusedElement(
             int screenX, int screenY, bool isKeyboard, bool selectionIntent)
         {
@@ -959,10 +870,6 @@ namespace Orbital
             }
         }
 
-        /// <summary>
-        /// Safely retrieves a cached pattern from an element. Returns null if the pattern
-        /// was not cached (i.e. the element does not support it).
-        /// </summary>
         private static T? TryGetCachedPattern<T>(AutomationElement element, AutomationPattern pattern) where T : class
         {
             try
@@ -975,10 +882,6 @@ namespace Orbital
             }
         }
 
-        /// <summary>
-        /// Returns true when the element's TextPattern reports a non-collapsed (non-empty) selection.
-        /// Prefers a cached pattern when available (inside an active CacheRequest scope).
-        /// </summary>
         private static bool HasRealTextSelection(AutomationElement element)
         {
             TextPattern? tp = TryGetCachedPattern<TextPattern>(element, TextPattern.Pattern);
@@ -992,16 +895,9 @@ namespace Orbital
 
             var sel = tp.GetSelection();
             if (sel.Length == 0) return false;
-            // CompareEndpoints == 0 means start == end (collapsed cursor, no visible selection).
             return sel[0].CompareEndpoints(TextPatternRangeEndpoint.Start, sel[0], TextPatternRangeEndpoint.End) != 0;
         }
 
-        /// <summary>
-        /// Returns the real selection state of the currently focused element:
-        /// true = a non-whitespace text selection exists, false = definitively none,
-        /// null = cannot be determined (no TextPattern available). Used by ClassifyTrigger
-        /// for input fields and by VerifyOutsideSelection to confirm Case B.
-        /// </summary>
         private static bool? HasRealFocusedSelection()
         {
             try
@@ -1014,7 +910,6 @@ namespace Orbital
                     tp = live;
                 if (tp == null)
                 {
-                    // Some apps expose the selection only on a Text descendant of the focused element.
                     try
                     {
                         var txt = focused.FindFirst(TreeScope.Subtree,
@@ -1028,23 +923,14 @@ namespace Orbital
 
                 var sel = tp.GetSelection();
                 if (sel.Length == 0) return false;
-                // CompareEndpoints == 0 means start == end (collapsed cursor, no visible selection).
                 if (sel[0].CompareEndpoints(TextPatternRangeEndpoint.Start, sel[0], TextPatternRangeEndpoint.End) == 0)
                     return false;
-                // A whitespace-only selection (e.g. a lone newline from double-clicking an empty
-                // line in Notepad) does not count as real text.
                 string text = sel[0].GetText(200);
                 return text.Trim().Length > 0;
             }
             catch { return null; }
         }
 
-        /// <summary>
-        /// Returns true when the cursor is over an editable text control — used by the long-press path.
-        /// Unlike ClassifyTrigger, this does NOT require an active text selection.
-        /// Handles ControlType.Edit (classic Win32/WPF) and ControlType.Document with a writable
-        /// ValuePattern (Windows 11 Notepad, contenteditable, Word Online, etc.).
-        /// </summary>
         private static bool IsOverEditableControl(int screenX, int screenY)
         {
             try
@@ -1066,10 +952,6 @@ namespace Orbital
                     if (controlType == ControlType.Edit || controlType == ControlType.ComboBox)
                         return true;
 
-                    // Document is editable when it exposes a writable ValuePattern, or when it is
-                    // keyboard-focusable (UWP RichEditBox / Sticky Notes lack ValuePattern but do
-                    // accept keyboard input). Browser read-only pages are not keyboard-focusable
-                    // at the document level.
                     if (controlType == ControlType.Document)
                     {
                         var vp = TryGetCachedPattern<ValuePattern>(element, ValuePattern.Pattern);

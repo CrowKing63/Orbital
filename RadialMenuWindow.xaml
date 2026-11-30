@@ -9,10 +9,8 @@
         Deactivated="Window_Deactivated">
 
     <Window.Resources>
-        <!-- TextBlock default style override — buttons inherit parent Foreground -->
         <Style TargetType="TextBlock"/>
 
-        <!-- Bar button style -->
         <Style TargetType="Button" x:Key="BarButtonStyle">
             <Setter Property="Height"     Value="36"/>
             <Setter Property="MinWidth"   Value="44"/>
@@ -52,7 +50,6 @@
         </Style>
     </Window.Resources>
 
-    <!-- Pill background -->
     <Border x:Name="PillBorder"
             CornerRadius="22"
             Background="{DynamicResource PillBgBrush}"

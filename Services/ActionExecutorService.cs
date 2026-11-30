@@ -22,19 +22,13 @@ namespace Orbital
             _llmService = llmService;
         }
 
-        /// <summary>
-        /// 액션을 실행합니다. 반드시 백그라운드 스레드(Task.Run)에서 호출하세요.
-        /// 내부적으로 UI 업데이트는 Dispatcher를 통해 처리됩니다.
-        /// </summary>
         public async Task ExecuteAsync(ActionProfile action, string selectedText, Rect? actionBarBoundsDip = null)
         {
             if (action.IsSelectionRequired && string.IsNullOrEmpty(selectedText))
             {
-                // Defensive runtime guard
                 return;
             }
 
-            // LLM을 사용하지 않는 유틸리티 액션들
             switch (action.ActionType)
             {
                 case ActionType.Browser:
@@ -58,7 +52,7 @@ namespace Orbital
                     return;
 
                 case ActionType.Paste:
-                    System.Threading.Thread.Sleep(150); // allow focus to return to target window after popup hides
+                    System.Threading.Thread.Sleep(150);
                     ClipboardHelper.SimulatePaste();
                     SoundHelper.PlayActionSound();
                     return;
@@ -69,7 +63,6 @@ namespace Orbital
                     return;
             }
 
-            // LLM 액션
             if (_llmService == null)
             {
                 throw new InvalidOperationException("API key is not configured for LLM actions.");

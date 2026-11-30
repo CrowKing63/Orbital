@@ -38,10 +38,8 @@ public class ActionExecutorServiceTests
             RequiresSelection = true
         };
 
-        // Should not throw, just return early
         await service.ExecuteAsync(action, "");
         
-        // If we get here without exception, the defensive guard worked
         Assert.True(true);
     }
 

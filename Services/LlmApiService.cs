@@ -133,7 +133,6 @@ namespace Orbital
             }
             catch
             {
-                // If JSON parsing fails, return raw body
             }
 
             return responseBody.Length > 500 ? responseBody.Substring(0, 500) + "..." : responseBody;

@@ -36,7 +36,6 @@ namespace Orbital
             RequiresSelectionCheck.IsChecked = profile.IsSelectionRequired;
             CleanOutputCheck.IsChecked = profile.CleanOutput;
 
-            // Match by Tag (serialized value) so localized Content doesn't break selection
             foreach (ComboBoxItem item in ResultActionBox.Items)
             {
                 if (item.Tag?.ToString() == profile.ActionType.ToSerializedString())
@@ -46,7 +45,6 @@ namespace Orbital
                 }
             }
 
-            // Set DisplayModeBox selection
             foreach (ComboBoxItem item in DisplayModeBox.Items)
             {
                 if (item.Tag?.ToString() == profile.DisplayMode.ToString())
@@ -102,7 +100,6 @@ namespace Orbital
             DialogResult = false;
         }
 
-        // Converts "\uE8C8" or "U+E8C8" typed as text into the actual Unicode character.
         private static string ParseIconInput(string input)
         {
             if (string.IsNullOrWhiteSpace(input)) return input;

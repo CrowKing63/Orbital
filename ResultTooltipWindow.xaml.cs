@@ -18,10 +18,8 @@ namespace Orbital
             ResultText.Text = result;
             _anchors = anchors;
 
-            // 로드된 후 화면 우측 하단에 위치
             Loaded += OnLoaded;
 
-            // 20초 후 자동 닫기
             if (SettingsManager.CurrentSettings.PopupAutoCloseEnabled)
             {
                 _autoCloseTimer = new DispatcherTimer

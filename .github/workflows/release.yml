@@ -26,7 +26,6 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          # Determine if pre-release (contains -, e.g. v1.0.0-beta.1)
           if [[ "$VERSION" == *"-"* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
@@ -43,19 +42,16 @@ jobs:
           $content = $content -replace '<FileVersion>.*?</FileVersion>', "<FileVersion>$ver.0</FileVersion>"
           Set-Content Orbital.csproj $content
 
-      # ---------- Build (self-contained single-file) ----------
       - name: Publish
         run: |
           dotnet publish Orbital.csproj /p:PublishProfile=installer --configuration Release --output publish/installer
 
-      # ---------- Compile installer with Inno Setup ----------
       - name: Compile installer with Inno Setup
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
         with:
           path: installer/Orbital.iss
           options: /DMyAppVersion=${{ steps.version.outputs.version }}
 
-      # ---------- Build portable (self-contained multi-file) ----------
       - name: Publish portable build
         run: |
           dotnet publish Orbital.csproj /p:PublishProfile=portable --configuration Release --output publish/portable
@@ -70,7 +66,6 @@ jobs:
           Copy-Item publish/portable/Orbital.exe $staging
           Compress-Archive -Path "publish/staging/$folder" -DestinationPath "dist/Orbital-$ver-Portable.zip"
 
-      # ---------- Create GitHub Release ----------
       - name: List dist artifacts
         shell: pwsh
         run: |

@@ -17,7 +17,6 @@ namespace Orbital
 {
     public partial class SettingsWindow : Window
     {
-        // 제공자별 Base URL & 추천 모델 목록
         private static readonly Dictionary<string, (string Url, string[] Models)> Providers = new()
         {
             ["openai"] = (
@@ -28,15 +27,12 @@ namespace Orbital
                 "https://openrouter.ai/api/v1",
                 new[]
                 {
-                    // 무료 모델 자동 라우팅 (기본값)
                     "openrouter/free",
-                    // 유료
                     "openai/gpt-4o-mini",
                     "openai/gpt-4o",
                     "anthropic/claude-3.5-sonnet",
                     "anthropic/claude-3-haiku",
                     "google/gemini-flash-1.5",
-                    // 무료 (:free 태그)
                     "meta-llama/llama-3.1-8b-instruct:free",
                     "meta-llama/llama-3.3-70b-instruct:free",
                     "deepseek/deepseek-r1:free",
@@ -70,9 +66,6 @@ namespace Orbital
 
         private void ShowAppVersion()
         {
-            // GetEntryAssembly() returns the managed assembly that started the process.
-            // Its Version comes from <AssemblyVersion> in the .csproj and is available
-            // even in single-file portable executables (no file-path lookup needed).
             var v = Assembly.GetEntryAssembly()?.GetName().Version;
             TxtVersion.Text = v is null ? string.Empty : $"v{v.Major}.{v.Minor}.{v.Build}";
         }
@@ -90,7 +83,7 @@ namespace Orbital
                 if (!response.IsSuccessStatusCode) return;
 
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                var tag = doc.RootElement.GetProperty("tag_name").GetString(); // e.g. "v0.1.8"
+                var tag = doc.RootElement.GetProperty("tag_name").GetString();
                 var url = doc.RootElement.GetProperty("html_url").GetString();
                 if (tag is null || url is null) return;
 
@@ -108,7 +101,7 @@ namespace Orbital
                     });
                 }
             }
-            catch { /* network unavailable — silently ignore */ }
+            catch {  }
         }
 
         private static Version? ParseVersion(string s)
@@ -121,7 +114,6 @@ namespace Orbital
             string currentUrl   = SettingsManager.CurrentSettings.ApiBaseUrl  ?? "https://api.openai.com/v1";
             string currentModel = SettingsManager.CurrentSettings.ModelName   ?? "gpt-4o-mini";
 
-            // 저장된 URL로 제공자 추론
             string providerTag = DetectProvider(currentUrl);
             SelectProvider(providerTag, currentUrl, currentModel);
 
@@ -144,7 +136,6 @@ namespace Orbital
             PopupAutoCloseSecondsBox.Text = SettingsManager.CurrentSettings.PopupAutoCloseSeconds.ToString();
             UpdatePopupAutoCloseControls();
 
-            // Theme selector
             string currentTheme = SettingsManager.CurrentSettings.Theme ?? "Dark";
             foreach (ComboBoxItem item in ThemeBox.Items)
             {
@@ -155,7 +146,6 @@ namespace Orbital
                 }
             }
 
-            // Language selector
             string currentLang = SettingsManager.CurrentSettings.Language ?? "en";
             foreach (ComboBoxItem item in LanguageBox.Items)
             {
@@ -166,7 +156,6 @@ namespace Orbital
                 }
             }
 
-            // Hotkey
             uint mods = SettingsManager.CurrentSettings.HotkeyModifiers;
             _capturedVk = SettingsManager.CurrentSettings.HotkeyVirtualKey;
             HotkeyCtrlCheck.IsChecked  = (mods & 0x02) != 0;
@@ -175,7 +164,6 @@ namespace Orbital
             HotkeyKeyBox.Text = VkToLabel(_capturedVk);
             UpdateHotkeyHint();
 
-            // Popup Triggers
             DragTriggerCheck.IsChecked = SettingsManager.CurrentSettings.EnableDragTrigger;
             DoubleClickTriggerCheck.IsChecked = SettingsManager.CurrentSettings.EnableDoubleClickTrigger;
             LongPressTriggerCheck.IsChecked = SettingsManager.CurrentSettings.EnableLongPressTrigger;
@@ -208,7 +196,6 @@ namespace Orbital
 
         private void SelectProvider(string tag, string url, string model)
         {
-            // ComboBox에서 해당 태그 항목 선택
             foreach (ComboBoxItem item in ProviderBox.Items)
             {
                 if (item.Tag?.ToString() == tag)
@@ -218,10 +205,8 @@ namespace Orbital
                 }
             }
 
-            // Base URL 채우기
             BaseUrlBox.Text = url;
 
-            // 모델 목록 채우기
             UpdateModelList(tag, model);
         }
 
@@ -237,7 +222,6 @@ namespace Orbital
                     ModelBox.Items.Add(m);
             }
 
-            // 현재 모델을 선택하거나 텍스트로 설정
             ModelBox.Text = currentModel;
         }
 
@@ -353,9 +337,7 @@ namespace Orbital
             {
                 App.ApplyLanguage(tag);
                 SettingsManager.SaveSettings();
-                // Refresh hotkey hint text in new language
                 UpdateHotkeyHint();
-                // Refresh API key status in new language
                 string key = SettingsManager.GetApiKey();
                 ApiKeyStatus.Text = string.IsNullOrEmpty(key)
                     ? Loc.Get("Str_ApiKeyNotConfigured")
@@ -365,17 +347,14 @@ namespace Orbital
 
         private void SaveApiKey_Click(object sender, RoutedEventArgs e)
         {
-            // Base URL 저장
             string baseUrl = BaseUrlBox.Text.Trim();
             if (!string.IsNullOrEmpty(baseUrl))
                 SettingsManager.CurrentSettings.ApiBaseUrl = baseUrl;
 
-            // 모델명 저장
             string model = ModelBox.Text.Trim();
             if (!string.IsNullOrEmpty(model))
                 SettingsManager.CurrentSettings.ModelName = model;
 
-            // API 키 저장 (입력된 경우만)
             string key = ApiKeyBox.Password;
             if (!string.IsNullOrWhiteSpace(key))
             {
@@ -471,7 +450,7 @@ namespace Orbital
 
         private void SaveAndClose_Click(object sender, RoutedEventArgs e)
         {
-            SaveApiKey_Click(sender, e); // Base URL + 모델도 함께 저장
+            SaveApiKey_Click(sender, e);
             Close();
         }
 
@@ -551,7 +530,6 @@ namespace Orbital
             e.Handled = true;
         }
 
-        // ── Keyboard shortcut UI ─────────────────────────────────────────────────
 
         private void HotkeyKeyBox_GotFocus(object sender, RoutedEventArgs e)
         {
@@ -577,7 +555,6 @@ namespace Orbital
         {
             e.Handled = true;
 
-            // Clear on Delete / Backspace
             if (e.Key == Key.Back || e.Key == Key.Delete)
             {
                 _capturedVk = 0;
@@ -586,7 +563,6 @@ namespace Orbital
                 return;
             }
 
-            // Ignore standalone modifier keys
             if (e.Key is Key.LeftCtrl or Key.RightCtrl or
                          Key.LeftAlt  or Key.RightAlt  or
                          Key.LeftShift or Key.RightShift or
@@ -647,7 +623,6 @@ namespace Orbital
         {
             if (vk == 0) return string.Empty;
             Key key = KeyInterop.KeyFromVirtualKey((int)vk);
-            // Return a human-readable label for common keys (key names stay in English)
             return key switch
             {
                 Key.Space  => "Space",

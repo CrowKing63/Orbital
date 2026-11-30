@@ -8,16 +8,13 @@
 
     <Grid Margin="24">
         <Grid.RowDefinitions>
-            <!-- Scrollable content (title + all panels) -->
             <RowDefinition Height="*"/>
-            <!-- Bottom buttons -->
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
 
-        <!-- ── 타이틀 ── -->
         <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
             <Ellipse Width="9" Height="9" Margin="0,0,10,0" VerticalAlignment="Center">
                 <Ellipse.Fill>
@@ -35,11 +32,9 @@
                        Foreground="{DynamicResource SubtitleFgBrush}" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <!-- ── API Settings panel ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Margin="0,0,0,18" Padding="18,16">
             <StackPanel>
-                <!-- 섹션 헤더 -->
                 <TextBlock Text="{DynamicResource Str_ApiSettings}" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,12"/>
 
@@ -55,7 +50,6 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- 제공자 -->
                     <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,10">
                         <TextBlock Text="{DynamicResource Str_Provider}" FontSize="11"
                                    Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,5"/>
@@ -66,21 +60,18 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <!-- 모델 -->
                     <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,10">
                         <TextBlock Text="{DynamicResource Str_Model}" FontSize="11"
                                    Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,5"/>
                         <ComboBox x:Name="ModelBox" IsEditable="True" IsTextSearchEnabled="False"/>
                     </StackPanel>
 
-                    <!-- Base URL -->
                     <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,10">
                         <TextBlock Text="{DynamicResource Str_ApiBaseUrl}" FontSize="11"
                                    Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,5"/>
                         <TextBox x:Name="BaseUrlBox"/>
                     </StackPanel>
 
-                    <!-- API 키 -->
                     <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,0,6">
                         <TextBlock Text="{DynamicResource Str_ApiKey}" FontSize="11"
                                    Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,5"/>
@@ -93,7 +84,6 @@
                         </DockPanel>
                     </StackPanel>
 
-                    <!-- 상태 -->
                     <TextBlock Grid.Row="3" Grid.ColumnSpan="2"
                                x:Name="ApiKeyStatus" FontSize="11"
                                Foreground="{DynamicResource LabelFgBrush}" TextWrapping="Wrap"/>
@@ -101,7 +91,6 @@
             </StackPanel>
         </Border>
 
-        <!-- ── General Settings ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Margin="0,0,0,18" Padding="18,14">
             <StackPanel>
@@ -146,14 +135,12 @@
             </StackPanel>
         </Border>
 
-        <!-- ── Appearance (Theme + Language) ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Margin="0,0,0,18" Padding="18,14">
             <StackPanel>
                 <TextBlock Text="{DynamicResource Str_Appearance}" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource LabelFgBrush}" Margin="0,0,0,10"/>
 
-                <!-- Theme row -->
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBlock Text="{DynamicResource Str_Theme}" FontSize="12"
                                Foreground="{DynamicResource SubtitleFgBrush}"
@@ -165,7 +152,6 @@
                     </ComboBox>
                 </StackPanel>
 
-                <!-- Language row -->
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{DynamicResource Str_Language}" FontSize="12"
                                Foreground="{DynamicResource SubtitleFgBrush}"
@@ -186,7 +172,6 @@
             </StackPanel>
         </Border>
 
-        <!-- ── Keyboard Shortcut ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Margin="0,0,0,18" Padding="18,14">
             <StackPanel>
@@ -222,7 +207,6 @@
             </StackPanel>
         </Border>
 
-        <!-- ── Popup Triggers ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Margin="0,0,0,18" Padding="18,14">
             <StackPanel>
@@ -259,7 +243,6 @@
             </StackPanel>
         </Border>
 
-        <!-- ── Actions header ── -->
         <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="12"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Padding="18,14">
         <StackPanel>
@@ -277,7 +260,6 @@
             </StackPanel>
         </DockPanel>
 
-        <!-- ── Actions list ── -->
         <ListView x:Name="ActionsList" SelectionMode="Single" MinHeight="180">
             <ListView.View>
                 <GridView>
@@ -299,7 +281,6 @@
             </ListView.View>
         </ListView>
 
-        <!-- ── Info & GitHub link ── -->
         <StackPanel Orientation="Vertical" Margin="0,12,0,0">
             <TextBlock Text="{DynamicResource Str_PopupTriggerHint}" FontSize="10"
                        Foreground="{DynamicResource TextLow}" TextWrapping="Wrap" Margin="0,0,0,4"/>
@@ -325,7 +306,6 @@
         </StackPanel>
         </ScrollViewer>
 
-        <!-- ── Bottom buttons ── -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="↑" Width="36" Margin="0,0,4,0" ToolTip="{DynamicResource Str_MoveUp}"
                     Click="MoveActionUp_Click"/>

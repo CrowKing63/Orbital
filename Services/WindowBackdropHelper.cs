@@ -65,7 +65,6 @@ namespace Orbital.Services
             }
             catch
             {
-                // Backdrop is cosmetic. Ignore failures and keep default WPF rendering.
             }
         }
     }

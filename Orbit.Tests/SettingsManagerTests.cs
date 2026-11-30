@@ -243,9 +243,6 @@ public class SettingsManagerTests
     [Fact]
     public void ResolveConfigPath_InstalledBuild_ReturnsAppDataPath_EvenWithStrayMarkerFile()
     {
-        // This test assembly is built without the PORTABLE constant, so the installed
-        // branch must always resolve to %APPDATA%\Orbital — a stray portable.txt next to
-        // the exe has no effect.
         using var dir = new TempDirectory();
         File.WriteAllText(System.IO.Path.Combine(dir.Path, "portable.txt"), "");
 

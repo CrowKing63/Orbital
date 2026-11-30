@@ -19,17 +19,15 @@ namespace Orbital
     public class ActionProfile
     {
         public string Name { get; set; } = string.Empty;
-        public string Icon { get; set; } = string.Empty;  // Icon glyph or emoji
-        public string PromptFormat { get; set; } = string.Empty;  // e.g. "Translate this to Korean: {text}"
+        public string Icon { get; set; } = string.Empty;
+        public string PromptFormat { get; set; } = string.Empty;
         
-        // String property for JSON serialization (backward compatibility)
-        public string ResultAction { get; set; } = ActionType.Popup.ToSerializedString();  // "Copy", "Replace", "Popup", etc.
+        public string ResultAction { get; set; } = ActionType.Popup.ToSerializedString();
         
         public bool? RequiresSelection { get; set; }
         public ButtonDisplayMode DisplayMode { get; set; } = ButtonDisplayMode.TextAndIcon;
         public bool CleanOutput { get; set; } = false;
 
-        // Typed property for code usage
         [JsonIgnore]
         public ActionType ActionType
         {
@@ -48,11 +46,10 @@ namespace Orbital
         public string ApiBaseUrl  { get; set; } = "https://api.openai.com/v1";
         public string ModelName   { get; set; } = "gpt-4o-mini";
         public bool   RunAtStartup { get; set; } = false;
-        public string Theme        { get; set; } = "Dark";  // "Dark" | "Light" | "System"
-        public string Language     { get; set; } = "en";   // "en" | "ko" | "ja" | "zh" | "es" | "fr" | "de" | "pt" | "ru" | "it"
+        public string Theme        { get; set; } = "Dark";
+        public string Language     { get; set; } = "en";
         public List<ActionProfile> Actions { get; set; } = new List<ActionProfile>();
 
-        // Custom hotkey: Ctrl=0x02, Alt=0x01, Shift=0x04. VirtualKey=0 means disabled.
         public uint HotkeyModifiers  { get; set; } = 0;
         public uint HotkeyVirtualKey { get; set; } = 0;
 
@@ -78,11 +75,6 @@ namespace Orbital
 
         private static string ConfigPath => ResolveConfigPath();
 
-        /// <summary>
-        /// Resolves the settings file path. Portable builds (compiled with the PORTABLE
-        /// constant) store settings in the application folder next to the exe, wherever it
-        /// lives; installed builds use %APPDATA%\Orbital.
-        /// </summary>
         internal static string ResolveConfigPath(string? baseDirectoryOverride = null)
         {
             if (_configPathOverride != null)
@@ -95,17 +87,13 @@ namespace Orbital
 #endif
         }
 
-        /// <summary>
-        /// One-time migration for portable users upgrading from builds that stored settings in
-        /// %APPDATA%: copies the legacy settings file next to the exe.
-        /// </summary>
         internal static void MigratePortableSettings(string portableConfigPath, string legacyConfigPath)
         {
             if (File.Exists(portableConfigPath)) return;
             if (!File.Exists(legacyConfigPath)) return;
 
             try { File.Copy(legacyConfigPath, portableConfigPath); }
-            catch { /* non-fatal: start fresh with defaults */ }
+            catch {  }
         }
 
         private static string GetExeDirectory()
@@ -126,7 +114,7 @@ namespace Orbital
             if (!Directory.Exists(newDir) && Directory.Exists(oldDir))
             {
                 try { Directory.Move(oldDir, newDir); }
-                catch { /* non-fatal, will start fresh */ }
+                catch {  }
             }
         }
 
@@ -160,7 +148,7 @@ namespace Orbital
                         if (File.Exists(backupPath)) File.Delete(backupPath);
                         File.Move(configPath, backupPath);
                     }
-                    catch { } // Best effort backup
+                    catch { }
 
                     CurrentSettings = CreateDefaultSettings();
                     SaveSettings();
@@ -241,7 +229,7 @@ namespace Orbital
                         key.DeleteValue(RunRegistryValueName, throwOnMissingValue: false);
                 }
             }
-            catch { /* non-fatal: startup registry is best-effort */ }
+            catch {  }
         }
 
         public static bool IsStartupRegistryEnabled()
@@ -254,7 +242,6 @@ namespace Orbital
             catch { return false; }
         }
 
-        // DPAPI Encryption for API Keys
         public static void SetApiKey(string rawKey)
         {
             if (string.IsNullOrEmpty(rawKey))
@@ -288,7 +275,7 @@ namespace Orbital
             }
             catch
             {
-                return string.Empty; // Failsafe if encryption key changes or gets corrupted
+                return string.Empty;
             }
         }
 
@@ -310,7 +297,7 @@ namespace Orbital
                 var actionPack = new List<ActionProfile>(CurrentSettings.Actions);
                 string json = JsonConvert.SerializeObject(actionPack, Formatting.Indented);
                 File.WriteAllText(filePath, json);
-                return null; // Success
+                return null;
             }
             catch (Exception ex)
             {
@@ -331,7 +318,6 @@ namespace Orbital
                 if (importedActions == null || importedActions.Count == 0)
                     return "No valid actions found in file.";
 
-                // Validate imported actions
                 var importedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var action in importedActions)
                 {
@@ -351,7 +337,6 @@ namespace Orbital
                 }
                 else
                 {
-                    // Merge: add imported actions, skip duplicates by name
                     var existingNames = new HashSet<string>(
                         CurrentSettings.Actions.Select(a => a.Name),
                         StringComparer.OrdinalIgnoreCase);
@@ -367,7 +352,7 @@ namespace Orbital
                 }
 
                 SaveSettings();
-                return null; // Success
+                return null;
             }
             catch (JsonException ex)
             {

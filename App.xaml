@@ -5,25 +5,20 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Active theme — swapped at runtime by App.ApplyTheme() -->
                 <ResourceDictionary Source="Themes/Dark.xaml"/>
-                <!-- Active language — swapped at runtime by App.ApplyLanguage() -->
                 <ResourceDictionary Source="Strings/Strings.en.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-        <!-- ══════════════════════ Window ══════════════════════ -->
         <Style TargetType="Window">
             <Setter Property="Background" Value="{DynamicResource BgDeep}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextHigh}"/>
             <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI"/>
         </Style>
 
-        <!-- ══════════════════════ TextBlock ══════════════════════ -->
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextHigh}"/>
         </Style>
 
-        <!-- ══════════════════════ TextBox ══════════════════════ -->
         <Style TargetType="TextBox">
             <Setter Property="Background"      Value="{DynamicResource BgElement}"/>
             <Setter Property="Foreground"      Value="{DynamicResource TextHigh}"/>
@@ -65,7 +60,6 @@
             </Setter>
         </Style>
 
-        <!-- ══════════════════════ PasswordBox ══════════════════════ -->
         <Style TargetType="PasswordBox">
             <Setter Property="Background"      Value="{DynamicResource BgElement}"/>
             <Setter Property="Foreground"      Value="{DynamicResource TextHigh}"/>
@@ -104,7 +98,6 @@
             </Setter>
         </Style>
 
-        <!-- ══════════════════════ Button (default) ══════════════════════ -->
         <Style TargetType="Button">
             <Setter Property="Background"      Value="{DynamicResource BgElement}"/>
             <Setter Property="Foreground"      Value="{DynamicResource TextHigh}"/>
@@ -144,7 +137,6 @@
             </Setter>
         </Style>
 
-        <!-- Primary button (accent gradient) -->
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Foreground"      Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -152,13 +144,11 @@
             <Setter Property="Background"      Value="{DynamicResource AccentVi}"/>
         </Style>
 
-        <!-- Danger button -->
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Foreground"  Value="{DynamicResource Danger}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Danger}"/>
         </Style>
 
-        <!-- ══════════════════════ ComboBoxItem ══════════════════════ -->
         <Style x:Key="DarkComboItem" TargetType="ComboBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource TextHigh}"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -186,7 +176,6 @@
             </Setter>
         </Style>
 
-        <!-- ══════════════════════ ComboBox ══════════════════════ -->
         <Style TargetType="ComboBox">
             <Setter Property="Background"         Value="{DynamicResource BgElement}"/>
             <Setter Property="Foreground"         Value="{DynamicResource TextHigh}"/>
@@ -287,7 +276,6 @@
             </Setter>
         </Style>
 
-        <!-- ══════════════════════ ListView ══════════════════════ -->
         <Style TargetType="ListView">
             <Setter Property="Background"      Value="{DynamicResource BgElement}"/>
             <Setter Property="Foreground"      Value="{DynamicResource TextHigh}"/>
@@ -339,7 +327,6 @@
             </Setter>
         </Style>
 
-        <!-- ══════════════════════ GridViewColumnHeader ══════════════════════ -->
         <Style TargetType="GridViewColumnHeader">
             <Setter Property="Template">
                 <Setter.Value>

@@ -11,14 +11,11 @@
         <Border.Effect>
             <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.45" Color="#000000"/>
         </Border.Effect>
-        <!-- Inner border (glass edge) -->
         <Border CornerRadius="14" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1">
             <StackPanel>
 
-                <!-- Header bar -->
                 <Border Background="{DynamicResource BgPanel}" CornerRadius="14,14,0,0" Padding="14,10">
                     <DockPanel>
-                        <!-- Icon + brand -->
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse Width="8" Height="8" Margin="0,0,7,0">
                                 <Ellipse.Fill>
@@ -35,7 +32,6 @@
                                        FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <!-- Close button -->
                         <Button DockPanel.Dock="Right" Content="✕" Width="24" Height="24"
                                 Cursor="Hand" Click="CloseButton_Click">
                             <Button.Style>
@@ -67,14 +63,12 @@
                     </DockPanel>
                 </Border>
 
-                <!-- Separator -->
                 <Rectangle Height="1" Opacity="0.5">
                     <Rectangle.Fill>
                         <SolidColorBrush Color="{DynamicResource AccentViColor}"/>
                     </Rectangle.Fill>
                 </Rectangle>
 
-                <!-- Body -->
                 <Border Padding="16,14,16,16">
                 <StackPanel>
                     <TextBox x:Name="ResultText"
@@ -86,7 +80,6 @@
                              SelectionBrush="{DynamicResource AccentVi}"
                              CaretBrush="Transparent"/>
 
-                    <!-- Copy button -->
                     <Button Content="{DynamicResource Str_CopyToClipboard}" Margin="0,12,0,0"
                             HorizontalAlignment="Right" Click="CopyButton_Click">
                         <Button.Style>

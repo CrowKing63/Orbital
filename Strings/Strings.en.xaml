@@ -2,14 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:s="clr-namespace:System;assembly=mscorlib">
 
-    <!-- ══ App / Shared ══ -->
     <s:String x:Key="Str_AppTitle">Orbital</s:String>
     <s:String x:Key="Str_Cancel">Cancel</s:String>
     <s:String x:Key="Str_Save">Save</s:String>
     <s:String x:Key="Str_Delete">Delete</s:String>
     <s:String x:Key="Str_Edit">Edit</s:String>
 
-    <!-- ══ SettingsWindow — XAML ══ -->
     <s:String x:Key="Str_Settings">Settings</s:String>
     <s:String x:Key="Str_ApiSettings">API Settings</s:String>
     <s:String x:Key="Str_Provider">Provider</s:String>
@@ -49,7 +47,6 @@
     <s:String x:Key="Str_MoveDown">Move Down</s:String>
     <s:String x:Key="Str_SaveAndClose">Save &amp; Close</s:String>
 
-    <!-- ══ ActionEditDialog — XAML ══ -->
     <s:String x:Key="Str_EditAction">Edit Action</s:String>
     <s:String x:Key="Str_ButtonName">Button Name</s:String>
     <s:String x:Key="Str_IconHint">Icon (Hex or Emoji)</s:String>
@@ -85,10 +82,8 @@
     <s:String x:Key="Str_CleanOutputTooltip">Instructs the AI to return only the result, without any explanation or preamble.</s:String>
     <s:String x:Key="Str_LoadPreset">Load preset...</s:String>
 
-    <!-- ══ ResultTooltipWindow — XAML ══ -->
     <s:String x:Key="Str_CopyToClipboard">Copy to Clipboard</s:String>
 
-    <!-- ══ Code-behind: App.xaml.cs ══ -->
     <s:String x:Key="Str_SettingsRecoveryMsg" xml:space="preserve">Your settings file was corrupted and has been reset to defaults.
 
 A backup of the corrupted file was saved with a .bak extension.</s:String>
@@ -114,7 +109,6 @@ Common causes:
 Please check your settings.</s:String>
     <s:String x:Key="Str_InvalidApiConfigTitle">Orbital Configuration Error</s:String>
 
-    <!-- ══ Code-behind: SettingsWindow.xaml.cs ══ -->
     <s:String x:Key="Str_ApiKeyNotConfigured">API key not configured.</s:String>
     <s:String x:Key="Str_ApiKeySaved">API key saved. (Last 4: ...{0})</s:String>
     <s:String x:Key="Str_DeleteActionConfirm">Delete action '{0}'?</s:String>
@@ -133,10 +127,8 @@ Cancel = Abort import</s:String>
     <s:String x:Key="Str_HotkeyNone">No hotkey configured.</s:String>
     <s:String x:Key="Str_HotkeyActive">Active shortcut: {0}</s:String>
 
-    <!-- ══ Code-behind: ActionEditDialog.xaml.cs ══ -->
     <s:String x:Key="Str_ButtonNameRequired">Please enter a button name.</s:String>
 
-    <!-- ══ Code-behind: RadialMenuWindow.xaml.cs ══ -->
     <s:String x:Key="Str_ApiKeyNotConfiguredDetail" xml:space="preserve">API key is not configured.
 Double-click the system tray icon to open Settings.</s:String>
     <s:String x:Key="Str_ErrorOccurred" xml:space="preserve">An error occurred:
