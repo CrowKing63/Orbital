@@ -144,8 +144,11 @@ pub fn classify(
                 info.control_type,
                 ControlType::Edit | ControlType::Document | ControlType::ComboBox
             ) && info.writable;
-            if inside || trusted_editable {
-                if info.writable {
+            let trusted_document = matches!(info.control_type, ControlType::Document)
+                && info.has_text_pattern
+                && inside;
+            if inside || trusted_editable || trusted_document {
+                if info.writable || trusted_document {
                     return TriggerDecision::input_field(info.has_selection);
                 }
                 if outside_selection_verified || !selection_intent {
