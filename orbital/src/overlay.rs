@@ -205,6 +205,7 @@ impl eframe::App for OverlayApp {
 
     fn ui(&mut self, root_ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.configure_window();
+        root_ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         if self.dismiss_path.exists() {
             crate::trace::log("dismiss flag detected");
             let _ = std::fs::remove_file(&self.dismiss_path);

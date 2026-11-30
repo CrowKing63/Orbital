@@ -321,12 +321,16 @@ fn handle_trigger(
     let hwnd = unsafe { windows::Win32::UI::WindowsAndMessaging::WindowFromPoint(POINT { x: point.0, y: point.1 }) };
     let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
     let verification = capture.has_selection || automation::selection_bounds().is_some();
+    let focused_rect = automation::focused_element_rect();
     let focused = Some(triggers::FocusInfo {
         control_type: automation::control_type_of(capture.control_type),
         writable: capture.is_editable,
         has_text_pattern: capture.has_selection || !capture.document_text.is_empty(),
         has_selection: capture.has_selection,
-        bounds: capture.selection_rect.map(|r| (r.left, r.top, r.right, r.bottom)),
+        bounds: capture
+            .selection_rect
+            .map(|r| (r.left, r.top, r.right, r.bottom))
+            .or_else(|| focused_rect.map(|r| (r.left, r.top, r.right, r.bottom))),
     });
     let decision = triggers::classify(
         &class_of(hwnd),
@@ -343,8 +347,13 @@ fn handle_trigger(
         point_info.and_then(|p| p.parent_control_type),
     );
     trace::log(format!(
-        "trigger {event:?} decision={decision:?} selected={:?}",
-        capture.selected_text
+        "trigger {event:?} decision={decision:?} selected={:?} focused={:?} point={:?} point_info={:?} hwnd={:?} root={:?}",
+        capture.selected_text,
+        focused,
+        point,
+        point_info,
+        class_of(hwnd),
+        class_of(root),
     ));
     if decision.case == triggers::TriggerCase::Unsupported {
         return;

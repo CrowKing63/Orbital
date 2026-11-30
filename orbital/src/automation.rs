@@ -236,6 +236,12 @@ pub fn selection_bounds() -> Option<RECT> {
     read_selection(&elem).1
 }
 
+pub fn focused_element_rect() -> Option<RECT> {
+    let auto = automation()?;
+    let elem: IUIAutomationElement = unsafe { auto.GetFocusedElement() }.ok()?;
+    unsafe { elem.CurrentBoundingRectangle() }.ok()
+}
+
 pub fn replace_selection(text: &str) -> bool {
     let auto = match automation() {
         Some(a) => a,
