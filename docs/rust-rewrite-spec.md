@@ -1,6 +1,6 @@
 # Orbital Rust Rewrite Spec
 
-Status: Draft (planning). No production Rust code yet; a throwaway egui spike lives outside the repo at `C:/Users/uitaek/Orbital-spike/`. Reviewed against the current `main` (v0.5.3) C# / WPF / WinForms codebase.
+Status: Draft (planning). No production Rust code yet; a checked-in throwaway egui spike lives at `samples/rust-overlay-spike/` (build output ignored). Reviewed against the current `main` (v0.5.3) C# / WPF / WinForms codebase.
 
 ## 1. Why Rewrite (Rationale)
 
@@ -347,7 +347,7 @@ Phase 0 is a **hard gate** — do not start Phase 1 until the spike confirms hoo
 
 ## 8.5 Phase 0 — Spike Results (2026-11-30)
 
-Spike binary at `C:/Users/uitaek/Orbital-spike/` (single-file parent + egui overlay child).
+Spike source at `samples/rust-overlay-spike/` (single-file parent + egui overlay child). Build from that folder with `cargo build --release`; `target/` is ignored locally.
 
 **Verified**
 - **WH_MOUSE_LL + WH_KEYBOARD_LL hooks install and fire** — `hooks.rs` installs both hooks via `SetWindowsHookEx`; parent process stays alive and receives events through `send_trigger` channel that the poll loop drains via `PeekMessageW`. Logged: `hooks installed`.
