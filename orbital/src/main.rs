@@ -205,7 +205,10 @@ fn run_parent() {
                     dismiss(&dismiss_path, &mut last_dismiss, child.is_some());
                 }
                 hooks::TriggerEvent::MouseDown => {
-                    if child.is_some() && spawned_at.elapsed().as_millis() > 300 {
+                    if child.is_some()
+                        && spawned_at.elapsed().as_millis() > 300
+                        && Instant::now().duration_since(last_trigger).as_millis() >= 600
+                    {
                         let mut pos = POINT { x: 0, y: 0 };
                         let _ = unsafe { GetCursorPos(&mut pos) };
                         match overlay_rect() {
