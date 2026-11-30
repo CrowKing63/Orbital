@@ -128,7 +128,7 @@ pub fn classify(
                 | ControlType::ComboBox
                 | ControlType::Text
                 | ControlType::Pane
-        );
+        ) || (info.control_type == ControlType::Other && info.writable && info.has_text_pattern);
         if allowed {
             let inside = if is_keyboard {
                 true
@@ -140,7 +140,11 @@ pub fn classify(
                     None => false,
                 }
             };
-            if inside {
+            let trusted_editable = matches!(
+                info.control_type,
+                ControlType::Edit | ControlType::Document | ControlType::ComboBox
+            ) && info.writable;
+            if inside || trusted_editable {
                 if info.writable {
                     return TriggerDecision::input_field(info.has_selection);
                 }
