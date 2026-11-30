@@ -1,11 +1,18 @@
 use egui::{
-    Color32, CornerRadius, FontId, Key, Pos2, Rect, Sense, Shadow, Stroke, ViewportBuilder, Vec2,
+    Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Key, Pos2, Rect, Sense, Shadow,
+    Stroke, ViewportBuilder, Vec2,
 };
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct OverlayButton {
+    pub text: String,
+    pub icon: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct OverlayState {
-    pub buttons: Vec<String>,
+    pub buttons: Vec<OverlayButton>,
     pub x: i32,
     pub y: i32,
     pub width: f32,
@@ -73,6 +80,10 @@ mod win32_dwm {
 }
 
 pub fn run_overlay(state: OverlayState, dismiss_path: std::path::PathBuf) -> i32 {
+    crate::trace::log(format!(
+        "overlay spawned width={:.1} buttons={} dismiss_exists={}",
+        state.width, state.buttons.len(), dismiss_path.exists()
+    ));
     let vb = ViewportBuilder::default()
         .with_title("Orbital action bar")
         .with_decorations(false)
@@ -94,12 +105,19 @@ pub fn run_overlay(state: OverlayState, dismiss_path: std::path::PathBuf) -> i32
         "orbital-overlay",
         opts,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
+            let mut fonts = FontDefinitions::default();
+            if let Ok(data) = std::fs::read(r"C:\Windows\Fonts\segmdl2.ttf") {
+                fonts.font_data.insert("segmdl2".to_string(), std::sync::Arc::new(FontData::from_owned(data)));
+                fonts.families.insert(FontFamily::Name("MDL2".into()), vec!["segmdl2".to_string()]);
+            }
+            cc.egui_ctx.set_fonts(fonts);
             let mut app = app;
             app.attach(cc);
             Ok(Box::new(app) as Box<dyn eframe::App>)
         }),
     );
     let code = *exit_code.lock().unwrap();
+    crate::trace::log(format!("overlay closed code={code}"));
     code
 }
 
@@ -171,6 +189,9 @@ impl OverlayApp {
     }
 
     fn close(&mut self, root_ui: &mut egui::Ui, code: i32) {
+        if self.closed {
+            return;
+        }
         self.closed = true;
         *self.exit_code.lock().unwrap() = code;
         root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -185,11 +206,16 @@ impl eframe::App for OverlayApp {
     fn ui(&mut self, root_ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.configure_window();
         if self.dismiss_path.exists() {
+            crate::trace::log("dismiss flag detected");
             let _ = std::fs::remove_file(&self.dismiss_path);
             self.close(root_ui, 0);
             return;
         }
-        if self.closed || root_ui.input(|i| i.key_pressed(Key::Escape)) {
+        if self.closed {
+            return;
+        }
+        if root_ui.input(|i| i.key_pressed(Key::Escape)) {
+            crate::trace::log("escape pressed");
             self.close(root_ui, 0);
             return;
         }
@@ -218,11 +244,27 @@ impl eframe::App for OverlayApp {
         let buttons = self.state.buttons.clone();
         let mut widths = Vec::new();
         let mut galleys = Vec::new();
-        for text in &buttons {
-            let galley =
-                root_ui.painter().layout_no_wrap(text.clone(), FontId::proportional(11.0), BTN_FG);
-            widths.push((galley.size().x + 20.0).max(44.0));
+        let mut icon_galleys = Vec::new();
+        for button in &buttons {
+            let galley = if button.text.is_empty() {
+                None
+            } else {
+                Some(root_ui.painter().layout_no_wrap(button.text.clone(), FontId::proportional(11.0), BTN_FG))
+            };
+            let icon_galley = button.icon.as_ref().and_then(|icon| {
+                let galley = root_ui.painter().layout_no_wrap(
+                    icon.clone(),
+                    FontId::new(13.0, FontFamily::Name("MDL2".into())),
+                    BTN_FG,
+                );
+                Some(galley)
+            });
+            let text_w = galley.as_ref().map(|g| g.size().x).unwrap_or(0.0);
+            let icon_w = icon_galley.as_ref().map(|g| g.size().x + 6.0).unwrap_or(0.0);
+            let pad = if galley.is_some() { 20.0 } else { 0.0 };
+            widths.push((text_w + icon_w + pad).max(44.0));
             galleys.push(galley);
+            icon_galleys.push(icon_galley);
         }
         let gap = 10.0;
         let total = widths.iter().sum::<f32>() + gap * (buttons.len().saturating_sub(1) as f32);
@@ -271,12 +313,21 @@ impl eframe::App for OverlayApp {
                 .painter()
                 .rect_filled(btn_rect, CornerRadius::same(16), fill);
             let text_color = if hovered { BTN_HOVER_FG } else { BTN_FG };
+            let icon_galley = &icon_galleys[i];
             let galley = &galleys[i];
-            let text_pos = Pos2::new(
-                btn_rect.center().x - galley.size().x * 0.5,
-                content_y - galley.size().y * 0.5,
-            );
-            root_ui.painter().galley(text_pos, galley.clone(), text_color);
+            let icon_w = icon_galley.as_ref().map(|g| g.size().x + 6.0).unwrap_or(0.0);
+            let text_w = galley.as_ref().map(|g| g.size().x).unwrap_or(0.0);
+            let content_w = icon_w + text_w;
+            let mut cursor_x = btn_rect.center().x - content_w * 0.5;
+            if let Some(g) = icon_galley {
+                let pos = Pos2::new(cursor_x, content_y - g.size().y * 0.5);
+                root_ui.painter().galley(pos, g.clone(), text_color);
+                cursor_x += icon_w;
+            }
+            if let Some(g) = galley {
+                let pos = Pos2::new(cursor_x, content_y - g.size().y * 0.5);
+                root_ui.painter().galley(pos, g.clone(), text_color);
+            }
             if clicked {
                 picked = Some(i);
             }
@@ -284,6 +335,7 @@ impl eframe::App for OverlayApp {
         }
 
         if let Some(index) = picked {
+            crate::trace::log(format!("button picked: {index}"));
             self.close(root_ui, 100 + index as i32);
         }
     }

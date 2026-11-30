@@ -38,7 +38,7 @@ Non-goals:
 - Verification of outside selection via focused element selection or a temporary Copy→clipboard→restore.
 
 ### Actions (ActionExecutorService)
-- LLM actions (requires OpenAI-compatible API): Replace (overwrite selection via UIA/clipboard), Copy (AI result to clipboard), Popup (floating result window).
+- LLM actions (requires OpenAI-compatible API): Replace (overwrite selection via clipboard fallback — UIA has no Replace method; see §5.4), Copy (AI result to clipboard), Popup (floating result window).
 - Non-LLM actions: DirectCopy, Cut, Paste, Browser (Google search URL), Delete, SimulateKey (Enter/Space/Delete/Backspace/Escape/Tab), SelectAll (Ctrl+A then re-show bar).
 - Prompt template: `{text}` placeholder, optional system prompt when CleanOutput is set.
 - OpenAi-compatible request: model, messages, max_tokens=2048, 60 s timeout, response parsing.
@@ -181,7 +181,7 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 - Cached property queries (ControlType, IsKeyboardFocusable, ValuePattern, TextPattern) — same logic as `CacheRequest`.
 - Selection read: `TextPattern.GetSelection()`, compare endpoints, `GetText(-1)`; bounding rectangles for popup placement (BoundingRectangles over selection ranges).
 - Selection fallback: if focused element has no pattern, try parent or FindFirst Text control.
-- Replace selection: `TextPatternRange.Replace(text, false)` if pattern available; else clipboard fallback (Ctrl+V over selection).
+- Replace selection: `IUIAutomationTextRange` has **no** Replace method (verified against the Win32 SDK; the .NET UIAutomationClient `TextPatternRange` likewise exposes none). Do not call it. The sole replace path is clipboard-paste over the selection: backup clipboard → SetClipboardData(result) → SendInput Ctrl+V (tagged with ORBITAL_EXTRA_INFO) → restore backup. `ValuePattern.SetValue` replaces the whole field value and is not equivalent, so it is not used for selection replace.
 - **Biggest risk:** rust-windows UIAutomationClient bindings are less mature than .NET's wrapper. Must prototype in the first phase and verify against the real desktop.
 
 ### 5.5 Action executor (llm.rs + actions.rs)
@@ -191,7 +191,7 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 - Request: `{ model, system?, messages: [{role, content}], max_tokens: 2048 }`; headers: `Authorization: Bearer <key>`; `HTTP-Referer`, `X-Title: Orbital`.
 - Timeout: 60 s; error mapping: timeout → "Request timed out after 60s"; network error; HTTP status + body error message (json `error.message` or truncated body).
 - Response: `choices[0].message.content` (string), or error.
-- Replace → UIA Replace then clipboard fallback; Copy → clipboard; Popup → result tooltip window (placement per anchors).
+- Replace → clipboard fallback (see §5.4); Copy → clipboard; Popup → result tooltip window (placement per anchors).
 - DirectCopy → clipboard; Cut → clipboard + Delete; Paste → simulated Ctrl+V; Delete → SimulateKey Delete; SimulateKey → key name → SendInput; Browser → Google search URL (Process.Start shell); SelectAll → Ctrl+A (with 100 ms delay) then re-show bar after 150 ms.
 
 ### 5.6 Overlay bar (overlay.rs)
@@ -386,6 +386,8 @@ Bugs found and fixed during the test:
 - (2026-11-30) UIA property access: use typed `IUIAutomationElement` methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) instead of decoding `VARIANT` from `GetCurrentPropertyValue`; read selected text with `GetText(-1)` and fall back to `ValuePattern.CurrentValue` when the selection is empty.
 - (2026-11-30) Click-chain state: keep `chain_count` across mouse-up so consecutive clicks can reach 2 and 3; reset it on mouse-down only when the click falls outside the double-click time/position window.
 - (2026-11-30) Phase 0 gate: **green** after the real Notepad end-to-end run (§8.6); proceed to Phase 1 with the SendInput marker and clipboard backup/restore as explicit Phase 1 work items.
+- (2026-11-30) Replace path: **amended** — the spec's `TextPatternRange.Replace(text, false)` was incorrect. Verified against the Win32 SDK: `IUIAutomationTextRange` exposes no Replace; `IUIAutomationTextEditPattern` is IME composition-only. Replace = clipboard fallback (backup → Paste → restore), the only real path. `ValuePattern.SetValue` is field-wide replace, not equivalent, not used.
+- (2026-11-30) windows crate: **stay at 0.62.2** (already latest; no new `IUIAutomationTextRange` replacement API).
 
 ## 12. Implementation status (2026-11-30)
 

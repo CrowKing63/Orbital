@@ -129,29 +129,22 @@ pub fn replace_selected_text(text: &str) -> bool {
     ok
 }
 
+pub fn url_encode(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.as_bytes() {
+        if byte.is_ascii_alphanumeric() || *byte == b'-' || *byte == b'_' || *byte == b'.' || *byte == b'~' {
+            out.push(*byte as char);
+        } else if *byte == b' ' {
+            out.push('+');
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 pub fn browser_search(text: &str) {
-    let query: String = text
-        .chars()
-        .flat_map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '~') {
-                return vec![c];
-            }
-            if c == ' ' {
-                return vec!['+'];
-            }
-            let mut buf = [0u16; 2];
-            c.encode_utf16(&mut buf)
-                .into_iter()
-                .map(|u| *u)
-                .flat_map(|u| {
-                    format!("%{:02X}%{:02X}", (u >> 8) as u8, u as u8)
-                        .chars()
-                        .collect::<Vec<_>>()
-                })
-                .collect()
-        })
-        .collect();
-    let url = format!("https://www.google.com/search?q={query}");
+    let url = format!("https://www.google.com/search?q={}", url_encode(text));
     let _ = std::process::Command::new("cmd")
         .args(["/C", "start", "", &url])
         .spawn();

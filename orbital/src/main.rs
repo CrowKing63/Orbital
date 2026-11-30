@@ -9,8 +9,8 @@ use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, GetWindowRect,
-    PeekMessageW, TranslateMessage, MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, WM_QUIT, GA_ROOT,
+    DispatchMessageW, GetAncestor, GetClassNameW, GetCursorPos, GetWindowRect,
+    PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT, GA_ROOT,
 };
 
 struct LlmOutcome {
@@ -105,9 +105,9 @@ fn run_parent() {
     let mut last_dismiss = last_trigger;
     let mut spawned_at = last_trigger;
     let mut quit = false;
-    let mut show_from_tray = false;
     let mut show_settings = false;
     let mut apply_update = false;
+    let mut restart_plain = false;
 
     while !quit {
         if let Ok(result) = update_rx.try_recv() {
@@ -238,25 +238,20 @@ fn run_parent() {
             }
         }
 
-        tray::pump(&mut quit, &mut show_from_tray, &mut show_settings, &mut apply_update);
+        tray::pump(&mut quit, &mut show_settings, &mut restart_plain, &mut apply_update);
+        if restart_plain {
+            restart_plain = false;
+            if let Ok(exe) = std::env::current_exe() {
+                let _ = Command::new(exe).spawn();
+            }
+            quit = true;
+        }
         if apply_update {
             apply_update = false;
             if let Some(update) = pending_update.take() {
                 if updates::apply(&update) {
                     quit = true;
                 }
-            }
-        }
-        if show_from_tray {
-            show_from_tray = false;
-            let point = cursor_point();
-            last_capture = automation::capture();
-            let decision = triggers::TriggerDecision::input_field(false);
-            let actions = visible_actions(&settings, decision);
-            if child.is_none() {
-                child = spawn_overlay(&state_path, &dismiss_path, &actions, point);
-                visible = actions.into_iter().map(|(i, _)| i).collect();
-                spawned_at = Instant::now();
             }
         }
         if show_settings {
@@ -386,30 +381,52 @@ fn spawn_overlay(
     actions: &[(usize, config::ActionProfile)],
     point: (i32, i32),
 ) -> Option<Child> {
-    let labels: Vec<String> = actions
+    let buttons: Vec<overlay::OverlayButton> = actions
         .iter()
         .map(|(_, a)| match a.display_mode {
-            config::ButtonDisplayMode::TextOnly | config::ButtonDisplayMode::TextAndIcon => a.name.clone(),
-            config::ButtonDisplayMode::IconOnly => a.icon.clone(),
+            config::ButtonDisplayMode::TextOnly => overlay::OverlayButton {
+                text: a.name.clone(),
+                icon: None,
+            },
+            config::ButtonDisplayMode::IconOnly => overlay::OverlayButton {
+                text: String::new(),
+                icon: if a.icon.is_empty() {
+                    None
+                } else {
+                    Some(a.icon.clone())
+                },
+            },
+            config::ButtonDisplayMode::TextAndIcon => overlay::OverlayButton {
+                text: a.name.clone(),
+                icon: if a.icon.is_empty() {
+                    None
+                } else {
+                    Some(a.icon.clone())
+                },
+            },
         })
         .collect();
-    let width = labels
+    let text_w = buttons
         .iter()
-        .map(|label| ((label.chars().count() * 7 + 20) as f32).max(44.0))
-        .sum::<f32>()
-        + 10.0 * (labels.len().saturating_sub(1) as f32)
-        + 24.0;
-    let screen_w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
-    let screen_h = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+        .map(|b| (b.text.chars().count() * 7 + 20) as f32)
+        .sum::<f32>();
+    let icon_w = buttons.iter().filter(|b| b.icon.is_some()).count() as f32 * 18.0;
+    let width = (text_w + icon_w).max(44.0) + 10.0 * (buttons.len().saturating_sub(1) as f32) + 24.0;
+    let area = popup::work_area();
     let width_i = width as i32;
-    let x = (point.0 - width_i / 2).clamp(4, (screen_w - width_i - 4).max(4));
-    let y = if point.1 - 56 >= 4 {
+    let x = (point.0 - width_i / 2).clamp(
+        area.left + 4,
+        (area.right - width_i - 4).max(area.left + 4),
+    );
+    let y = if point.1 - 56 >= area.top + 4 {
         point.1 - 56
     } else {
-        (point.1 + 12).min(screen_h - 52)
+        (point.1 + 12)
+            .min(area.bottom - 52)
+            .max(area.top + 4)
     };
     let state = overlay::OverlayState {
-        buttons: labels,
+        buttons,
         x,
         y,
         width,

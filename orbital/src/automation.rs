@@ -241,23 +241,11 @@ pub fn replace_selection(text: &str) -> bool {
         Some(a) => a,
         None => return false,
     };
-    let elem: IUIAutomationElement = match unsafe { auto.GetFocusedElement() } {
+    let _elem: IUIAutomationElement = match unsafe { auto.GetFocusedElement() } {
         Ok(e) => e,
         Err(_) => return false,
     };
-    let pattern = match text_pattern(&elem) {
-        Some(p) => p,
-        None => return false,
-    };
-    let ranges: IUIAutomationTextRangeArray = match unsafe { pattern.GetSelection() } {
-        Ok(r) => r,
-        Err(_) => return false,
-    };
-    let _range = match unsafe { ranges.GetElement(0) } {
-        Ok(r) => r,
-        Err(_) => return false,
-    };
-    crate::clipboard::copy_to_clipboard(text) && crate::clipboard::send_ctrl_key(0x56)
+    crate::clipboard::replace_selected_text(text)
 }
 
 pub fn element_name_at(point: (i32, i32)) -> Option<String> {
