@@ -1,0 +1,39 @@
+[package]
+name = "orbital"
+version = "0.5.3"
+edition = "2021"
+
+[[bin]]
+name = "Orbital"
+path = "src/main.rs"
+
+[features]
+default = []
+portable = []
+
+[dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_UI_Accessibility",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_Storage_FileSystem",
+] }
+tray-icon = "0.26"
+raw-window-handle = "0.6"
+egui = "0.37"
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "system_fonts"] }
+winit = { version = "0.30", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 2
