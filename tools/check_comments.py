@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-SKIP_DIRS = {'bin', 'obj', 'dist', 'target', '.git', '.vs', '.dotnet-cli', '.dotnet-home', '.nuget', 'TestResults', 'Wiki', 'docs', 'skills', 'msix', 'installer', 'node_modules', '__pycache__', 'logs', 'publish-portable', 'publish'}
+SKIP_DIRS = {'bin', 'obj', 'dist', 'target', 'target-portable', '.git', '.vs', '.dotnet-cli', '.dotnet-home', '.nuget', 'TestResults', 'Wiki', 'docs', 'skills', 'msix', 'installer', 'node_modules', '__pycache__', 'logs', 'publish-portable', 'publish'}
 EXTRA_SKIP_DIRS = set()
 TARGET_EXTS = {'.cs', '.rs', '.xaml', '.csproj', '.ps1', '.py', '.yml', '.yaml', '.html', '.htm', '.js', '.css'}
 

@@ -173,7 +173,24 @@ pub fn config_path() -> PathBuf {
     }
 }
 
+fn migrate_legacy() {
+    if cfg!(feature = "portable") {
+        return;
+    }
+    let appdata = match std::env::var("APPDATA") {
+        Ok(value) => std::path::PathBuf::from(value),
+        Err(_) => return,
+    };
+    let old = appdata.join("Orbit");
+    let new = appdata.join("Orbital");
+    if new.exists() || !old.exists() {
+        return;
+    }
+    let _ = std::fs::rename(old, new);
+}
+
 pub fn load() -> (AppSettings, bool) {
+    migrate_legacy();
     let path = config_path();
     if !path.exists() {
         let settings = AppSettings::default();

@@ -1,6 +1,6 @@
 use orbital::{
     actions, automation, clipboard, config, dpapi, hooks, llm, overlay, popup, settings, sounds,
-    trace, tray, triggers,
+    trace, tray, triggers, updates,
 };
 
 use std::path::PathBuf;
@@ -90,7 +90,12 @@ fn run_parent() {
     let dismiss_path = std::env::temp_dir().join(format!("orbital-overlay-dismiss-{pid}.flag"));
     let popup_state_path = std::env::temp_dir().join(format!("orbital-popup-state-{pid}.json"));
     let (llm_tx, llm_rx) = std::sync::mpsc::channel::<LlmOutcome>();
+    let (update_tx, update_rx) = std::sync::mpsc::channel::<Option<updates::PendingUpdate>>();
+    std::thread::spawn(move || {
+        let _ = update_tx.send(updates::check("0.5.3"));
+    });
 
+    let mut pending_update: Option<updates::PendingUpdate> = None;
     let mut child: Option<Child> = None;
     let mut settings_child: Option<Child> = None;
     let mut popup_child: Option<Child> = None;
@@ -102,8 +107,18 @@ fn run_parent() {
     let mut quit = false;
     let mut show_from_tray = false;
     let mut show_settings = false;
+    let mut apply_update = false;
 
     while !quit {
+        if let Ok(result) = update_rx.try_recv() {
+            if let Some(update) = result {
+                trace::log(format!("update available: {}", update.version));
+                if let Some(icon) = tray_icon.as_ref() {
+                    let _ = icon.set_tooltip(Some(format!("Orbital - update v{}", update.version)));
+                }
+                pending_update = Some(update);
+            }
+        }
         if let Some(c) = child.as_mut() {
             if let Ok(Some(status)) = c.try_wait() {
                 let code = status.code().unwrap_or(0);
@@ -223,7 +238,15 @@ fn run_parent() {
             }
         }
 
-        tray::pump(&mut quit, &mut show_from_tray, &mut show_settings);
+        tray::pump(&mut quit, &mut show_from_tray, &mut show_settings, &mut apply_update);
+        if apply_update {
+            apply_update = false;
+            if let Some(update) = pending_update.take() {
+                if updates::apply(&update) {
+                    quit = true;
+                }
+            }
+        }
         if show_from_tray {
             show_from_tray = false;
             let point = cursor_point();

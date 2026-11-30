@@ -14,3 +14,4 @@ pub mod themes;
 pub mod trace;
 pub mod tray;
 pub mod triggers;
+pub mod updates;

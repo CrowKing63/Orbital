@@ -2,7 +2,7 @@ use egui::{Key, ViewportBuilder};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{self, ActionProfile, AppSettings, ButtonDisplayMode, Theme};
-use crate::themes;
+use crate::{i18n, themes};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SettingsResult {
@@ -102,17 +102,19 @@ impl SettingsApp {
     }
 
     fn draw_general(&mut self, ui: &mut egui::Ui) {
-        ui.heading("General");
+        let locale = self.settings.language.clone();
+        let label = |key: &str| i18n::text(&locale, key);
+        ui.heading(label("Str_General"));
         ui.horizontal(|ui| {
-            ui.label("API base URL");
+            ui.label(label("Str_ApiBaseUrl"));
             ui.text_edit_singleline(&mut self.settings.api_base_url);
         });
         ui.horizontal(|ui| {
-            ui.label("Model");
+            ui.label(label("Str_Model"));
             ui.text_edit_singleline(&mut self.settings.model_name);
         });
         ui.horizontal(|ui| {
-            ui.label(if self.key_configured { "API key: configured" } else { "API key: not set" });
+            ui.label(format!("{}: {}", label("Str_ApiKey"), if self.key_configured { "set" } else { "-" }));
             ui.text_edit_singleline(&mut self.api_key_input);
         });
         ui.horizontal(|ui| {
@@ -378,8 +380,8 @@ impl eframe::App for SettingsApp {
                 self.draw_actions(ui);
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.button("Save").clicked() { self.save(); }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(i18n::text(&self.settings.language, "Str_Save")).clicked() { self.save(); }
+                    if ui.button(i18n::text(&self.settings.language, "Str_Cancel")).clicked() {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
                     if ui.button("Quit Orbital").clicked() {

@@ -1,4 +1,3 @@
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -6,19 +5,20 @@ $Root = Split-Path $PSScriptRoot -Parent
 Push-Location $Root
 
 try {
-    $csprojPath = Join-Path $Root 'Orbital.csproj'
-    [xml]$csproj = Get-Content $csprojPath
-    $Version = $csproj.Project.PropertyGroup.Version | Select-Object -First 1
-    if (-not $Version) { $Version = '1.0.0' }
+    $manifest = Get-Content (Join-Path $Root 'orbital\Cargo.toml') -Raw
+    if ($manifest -match '(?m)^version\s*=\s*"([^"]+)"') {
+        $Version = $Matches[1]
+    } else {
+        $Version = '1.0.0'
+    }
     Write-Host "Building installer for Orbital v$Version" -ForegroundColor Cyan
 
     $publishDir = Join-Path $Root 'publish\installer'
-    Write-Host "Publishing (self-contained)..." -ForegroundColor Gray
-    & 'C:\Program Files\dotnet\dotnet.exe' publish Orbital.csproj `
-        /p:PublishProfile=installer `
-        --configuration Release `
-        --output $publishDir
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit $LASTEXITCODE)" }
+    New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
+    & cargo build --release --manifest-path (Join-Path $Root 'orbital\Cargo.toml')
+    if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
+
+    Copy-Item (Join-Path $Root 'orbital\target\release\Orbital.exe') $publishDir -Force
 
     $iscc = $null
     $candidates = @(
@@ -32,16 +32,13 @@ try {
         throw "Inno Setup 6 (ISCC.exe) not found. Install from https://jrsoftware.org/isdl.php"
     }
 
-    $issPath = Join-Path $Root 'installer\Orbital.iss'
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'dist') | Out-Null
-    Write-Host "Running Inno Setup..." -ForegroundColor Gray
-    & $iscc $issPath /DMyAppVersion=$Version
+    & $iscc (Join-Path $Root 'installer\Orbital.iss') /DMyAppVersion=$Version
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed (exit $LASTEXITCODE)" }
 
-    $output = Join-Path $Root "dist\Orbital-$Version-Setup.exe"
     Write-Host ""
     Write-Host "Installer built successfully:" -ForegroundColor Green
-    Write-Host "  $output" -ForegroundColor Green
+    Write-Host "  $(Join-Path $Root "dist\Orbital-$Version-Setup.exe")" -ForegroundColor Green
 }
 finally {
     Pop-Location

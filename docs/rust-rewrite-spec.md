@@ -1,6 +1,6 @@
 # Orbital Rust Rewrite Spec
 
-Status: Draft (planning). No production Rust code yet; a checked-in throwaway egui spike lives at `samples/rust-overlay-spike/` (build output ignored). Reviewed against the current `main` (v0.5.3) C# / WPF / WinForms codebase.
+Status: Implementation complete (Phases 0–3), pending manual desktop verification. The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
 
 ## 1. Why Rewrite (Rationale)
 
@@ -386,3 +386,19 @@ Bugs found and fixed during the test:
 - (2026-11-30) UIA property access: use typed `IUIAutomationElement` methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) instead of decoding `VARIANT` from `GetCurrentPropertyValue`; read selected text with `GetText(-1)` and fall back to `ValuePattern.CurrentValue` when the selection is empty.
 - (2026-11-30) Click-chain state: keep `chain_count` across mouse-up so consecutive clicks can reach 2 and 3; reset it on mouse-down only when the click falls outside the double-click time/position window.
 - (2026-11-30) Phase 0 gate: **green** after the real Notepad end-to-end run (§8.6); proceed to Phase 1 with the SendInput marker and clipboard backup/restore as explicit Phase 1 work items.
+
+## 12. Implementation status (2026-11-30)
+
+Phase 0 (spike), Phase 1 (core loop), Phase 2 (settings/LLM/popup/i18n/themes/sounds) and Phase 3 (updates/packaging) are implemented in `orbital/`. Each phase is a separate commit. `cargo build --release` and `cargo test` pass (22 tests).
+
+Phase 3 packaging details:
+- `scripts/Build-Installer.ps1` builds the Rust exe and feeds `publish/installer/` to the unchanged Inno Setup script; `scripts/Build-Portable.ps1` builds with `--features portable` and zips only `Orbital.exe`.
+- `.github/workflows/release.yml` now uses `dtolnay/rust-toolchain@stable`, rewrites the version in `orbital/Cargo.toml` from the tag, and keeps the same release asset names.
+- Legacy `%APPDATA%/Orbit` → `%APPDATA%/Orbital` migration is implemented in `config::load`; portable settings live beside the exe via the `portable` feature.
+- Update check uses the GitHub latest-release API, skips prereleases, compares semver, downloads `Orbital-<version>-Setup.exe` to `%TEMP%`, updates the tray tooltip, and the tray "Restart (update)" item writes `%TEMP%/orbital-update-restart.flag` before a silent installer run.
+
+Known deviations from the original spec:
+- `tray-icon` 0.26 has no balloon-tip API; an update is announced through the tray tooltip and menu instead of a balloon.
+- The LLM client uses `reqwest` blocking inside a worker thread rather than `tokio`; behavior is equivalent for the single-request flow.
+- The shipped WPF/website accent remains `#60A5FA`; the overlay keeps the spike's lavender `#C4B5FD`.
+- Real-desktop verification (tray click paths, settings form, LLM call with a real key, installer run) is intentionally deferred to the final manual check.

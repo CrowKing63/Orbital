@@ -1,4 +1,3 @@
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -6,31 +5,28 @@ $Root = Split-Path $PSScriptRoot -Parent
 Push-Location $Root
 
 try {
-    $csprojPath = Join-Path $Root 'Orbital.csproj'
-    [xml]$csproj = Get-Content $csprojPath
-    $Version = $csproj.Project.PropertyGroup.Version | Select-Object -First 1
-    if (-not $Version) { $Version = '1.0.0' }
+    $manifest = Get-Content (Join-Path $Root 'orbital\Cargo.toml') -Raw
+    if ($manifest -match '(?m)^version\s*=\s*"([^"]+)"') {
+        $Version = $Matches[1]
+    } else {
+        $Version = '1.0.0'
+    }
     Write-Host "Building portable package for Orbital v$Version" -ForegroundColor Cyan
 
-    $publishDir = Join-Path $Root 'publish\portable'
-    Write-Host "Publishing (self-contained single-file)..." -ForegroundColor Gray
-    & 'C:\Program Files\dotnet\dotnet.exe' publish Orbital.csproj `
-        /p:PublishProfile=portable `
-        --configuration Release `
-        --output $publishDir
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit $LASTEXITCODE)" }
+    $targetDir = Join-Path $Root 'orbital\target-portable'
+    & cargo build --release --manifest-path (Join-Path $Root 'orbital\Cargo.toml') --features portable --target-dir $targetDir
+    if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 
-    $folderName  = "Orbital-$Version"
-    $stagingDir  = Join-Path $Root "publish\staging\$folderName"
+    $folderName = "Orbital-$Version"
+    $stagingDir = Join-Path $Root "publish\staging\$folderName"
     New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
-
-    Copy-Item "$publishDir\*" $stagingDir -Recurse
+    Copy-Item (Join-Path $targetDir 'release\Orbital.exe') $stagingDir -Force
 
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'dist') | Out-Null
     $zipPath = Join-Path $Root "dist\Orbital-$Version-Portable.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
-    Compress-Archive -Path (Join-Path $Root "publish\staging\$folderName") -DestinationPath $zipPath
+    Compress-Archive -Path $stagingDir -DestinationPath $zipPath
 
     Write-Host ""
     Write-Host "Portable package built successfully:" -ForegroundColor Green

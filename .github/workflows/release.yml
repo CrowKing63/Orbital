@@ -14,10 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          dotnet-version: '8.0.x'
+          targets: x86_64-pc-windows-msvc
 
       - name: Extract version from tag
         id: version
@@ -32,19 +32,22 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Update version in csproj
+      - name: Set version in Cargo.toml
         shell: pwsh
         run: |
           $ver = '${{ steps.version.outputs.version }}'
-          $content = Get-Content Orbital.csproj -Raw
-          $content = $content -replace '<Version>.*?</Version>', "<Version>$ver</Version>"
-          $content = $content -replace '<AssemblyVersion>.*?</AssemblyVersion>', "<AssemblyVersion>$ver.0</AssemblyVersion>"
-          $content = $content -replace '<FileVersion>.*?</FileVersion>', "<FileVersion>$ver.0</FileVersion>"
-          Set-Content Orbital.csproj $content
+          $path = 'orbital/Cargo.toml'
+          $content = Get-Content $path -Raw
+          $content = $content -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$ver`""
+          Set-Content $path $content
 
-      - name: Publish
+      - name: Build installer binary
+        shell: pwsh
         run: |
-          dotnet publish Orbital.csproj /p:PublishProfile=installer --configuration Release --output publish/installer
+          cargo build --release --manifest-path orbital/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          New-Item -ItemType Directory -Force -Path publish/installer | Out-Null
+          Copy-Item orbital/target/release/Orbital.exe publish/installer/
 
       - name: Compile installer with Inno Setup
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
@@ -52,9 +55,11 @@ jobs:
           path: installer/Orbital.iss
           options: /DMyAppVersion=${{ steps.version.outputs.version }}
 
-      - name: Publish portable build
+      - name: Build portable binary
+        shell: pwsh
         run: |
-          dotnet publish Orbital.csproj /p:PublishProfile=portable --configuration Release --output publish/portable
+          cargo build --release --manifest-path orbital/Cargo.toml --features portable --target-dir orbital/target-portable
+          if ($LASTEXITCODE -ne 0) { throw "cargo portable build failed" }
 
       - name: Package portable zip
         shell: pwsh
@@ -63,8 +68,8 @@ jobs:
           $folder = "Orbital-$ver"
           $staging = "publish/staging/$folder"
           New-Item -ItemType Directory -Force -Path $staging | Out-Null
-          Copy-Item publish/portable/Orbital.exe $staging
-          Compress-Archive -Path "publish/staging/$folder" -DestinationPath "dist/Orbital-$ver-Portable.zip"
+          Copy-Item orbital/target-portable/release/Orbital.exe $staging
+          Compress-Archive -Path $staging -DestinationPath "dist/Orbital-$ver-Portable.zip"
 
       - name: List dist artifacts
         shell: pwsh
