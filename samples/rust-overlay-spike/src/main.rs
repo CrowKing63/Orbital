@@ -83,12 +83,17 @@ fn run_parent() {
         while let Ok(ev) = event_rx.try_recv() {
             trace::log(format!("trigger: {ev:?}"));
             if matches!(ev, hooks::TriggerEvent::DoubleClickRelease | hooks::TriggerEvent::TripleClickRelease | hooks::TriggerEvent::LongPress | hooks::TriggerEvent::KeyboardSelection) {
+                std::thread::sleep(std::time::Duration::from_millis(200));
                 let capture = uia::capture();
                 match capture {
                     Some(c) => trace::log(format!(
-                        "capture: element={:?} selection_len={} rect={:?}",
-                        c.focused_element_name,
-                        c.selected_text.len(),
+                        "capture: type={} name={:?} class={:?} selected={:?} document={:?} value={:?} rect={:?}",
+                        c.control_type,
+                        truncate(&c.focused_element_name, 60),
+                        truncate(&c.focused_class, 60),
+                        truncate(&c.selected_text, 120),
+                        truncate(&c.document_text, 120),
+                        truncate(&c.value_text, 120),
                         c.union_rect,
                     )),
                     None => trace::log("capture: failed or no selection"),
@@ -119,6 +124,14 @@ fn run_parent() {
     trace::log("parent exiting");
     hooks::uninstall();
     drop(tray_icon);
+}
+
+fn truncate(s: &str, max_chars: usize) -> String {
+    let mut out: String = s.chars().take(max_chars).collect();
+    if s.chars().count() > max_chars {
+        out.push_str("...");
+    }
+    out
 }
 
 fn spawn_overlay() -> Option<Child> {

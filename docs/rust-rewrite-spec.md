@@ -353,17 +353,29 @@ Spike source at `samples/rust-overlay-spike/` (single-file parent + egui overlay
 - **WH_MOUSE_LL + WH_KEYBOARD_LL hooks install and fire** — `hooks.rs` installs both hooks via `SetWindowsHookEx`; parent process stays alive and receives events through `send_trigger` channel that the poll loop drains via `PeekMessageW`. Logged: `hooks installed`.
 - **Tray icon + context menu** — `tray-icon` crate builds a 32×32 purple pill icon programmatically (transparent background, lavender disk), registers via `TrayIconBuilder`; menu events (Show Overlay / Quit) received through `MenuEvent::receiver()`. Logged: `tray icon registered`.
 - **egui transparent topmost overlay child process** — `--overlay` subcommand spawns eframe with `ViewportBuilder` (decorations off, transparent, always-on-top). Logged: `overlay started`; process stays alive.
-- **UIAutomationClient** — `CoCreateInstance(CUIAutomation)` creates the automation object; `GetFocusedElement()` + text-pattern selection + bounding-rectangle union works structurally (`focused_element_ok` path exercised; full text-range string extraction not yet done).
+- **UIAutomationClient — real-window text extraction verified** — `GetFocusedElement()` → `TextPattern.GetSelection()` → `GetText(-1)` extracts the exact selected text; `CurrentName` / `CurrentClassName` / `CurrentControlType` typed property methods avoid raw `VARIANT` decoding; `ValuePattern.CurrentValue` covers elements whose selection is empty. See §8.6.
 
 **Known gaps / open items**
-- Full text extraction: `GetCurrentPropertyValue` returns a raw `VARIANT` which has no built-in `Display`/`From` — needs manual `VT_BSTR` extraction or a different property path. Not yet decoded in the spike.
-- Real UIA selection flow not visually verified against a real editor (focused-element path is exercised but not with a user-driven selection).
+- ~~Full text extraction from UIA was blocked on raw `VARIANT` decoding.~~ **Resolved (2026-11-30):** use typed `IUIAutomationElement` property methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) and `IUIAutomationTextRange::GetText(-1)`; no manual `VARIANT` parsing needed.
+- ~~Real UIA selection flow not verified against a real editor.~~ **Resolved (2026-11-30):** synthetic Ctrl+A and double-click in Notepad produced the exact full-document text (`Orbital UIA spike proof text`) and the exact word (`Orbital`).
 - egui `Frame` uses `corner_radius` in egui 0.37 (`CornerRadius::same`), not `Rounding`.
 - ~~Overlay is still a minimal skeleton — button layout, colors, drop shadows, rounded pill visual are not yet styled.~~ **Resolved (2026-11-30):** the overlay now renders the full pill — rounded region with click-through at the corners, lavender glow/border/dividers, 36 px buttons. See §5.6.
 - `SendInput` + `ORBITAL_EXTRA_INFO` marker path not yet verified (stuck on `CLIPBOARD_SHORTCUT_EXTRA_INFO` check).
-- No clicking/keyboard simulation against a real window yet.
+- ~~No clicking/keyboard simulation against a real window.~~ **Resolved (2026-11-30):** synthetic `SendInput` mouse/keyboard events reached the real editor and the global hooks; see §8.6.
 
-**Go/no-go gate**: The structural pipeline and overlay visual are confirmed. With the UIA string-extraction gap and real-window end-to-end testing remaining, this is **yellow — go with tightening before Phase 1**. Do not start Phase 1 from a clean slate; Phase 1 should begin with the text-extraction fix and a real-window end-to-end test.
+**Go/no-go gate**: **Green (2026-11-30)** — hooks, overlay, tray, UIA text extraction and real-window trigger→capture were verified end to end (§8.6). Phase 1 can start. Carry over the unverified `ORBITAL_EXTRA_INFO` SendInput marker and clipboard backup/restore into Phase 1; those belong to the action-executor work, not the gate.
+
+## 8.6 Real-window end-to-end verification (2026-11-30)
+
+Harness: `samples/rust-overlay-spike/tools/uia_e2e.py` (stdlib Python + `SendInput`, synthetic input against real Notepad). Run after `cargo build --release` in the spike folder: `python tools/uia_e2e.py`. It aborts instead of injecting input if the test Notepad is not foreground. Last run: **8/8 PASS**, repeated 3/3 runs after the 200 ms UIA delay fix.
+
+Verified chain: clipboard paste into Notepad → Ctrl+A → `KeyboardSelection` hook event → `capture()` reads `ControlType.Document` (50030), class `RichEditD2DPT`, `TextPattern` selection = `Orbital UIA spike proof text` and document range = the same string → synthetic double-click on the word `Orbital` → `DoubleClickIntermediate` + `DoubleClickRelease` → `capture()` reads selection = `Orbital`.
+
+Bugs found and fixed during the test:
+- Mouse-up cleared `chain_count`, so consecutive clicks could never reach chain 2/3. The chain now resets only on mouse-down when the click is outside the time/position window. A/B verified with TapKey stopped: reintroducing the reset makes the double-click trigger disappear (6/8), removing it restores the trigger (8/8).
+- UIA selection updates asynchronously after mouse-up; the spike waits 200 ms before reading selection (60 ms was flaky: 1 in 4 runs lost the word selection). Phase 1 should keep a delay with headroom and tune it against the C# app's 80 ms debounce.
+- A topmost overlay spawned at the cursor can swallow the next double-click. The harness moves the cursor away from the target word before triggering the overlay; the production overlay must not steal clicks from the editor.
+- When `TextPattern` selection is empty, `ValuePattern.CurrentValue` still returns the editor contents; this is the fallback for controls without a usable selection.
 
 ## 11. Decision Log (append as decisions are made)
 
@@ -371,3 +383,6 @@ Spike source at `samples/rust-overlay-spike/` (single-file parent + egui overlay
 - (2026-11-30) UI framework path: **egui throughout (Path A)** — MIT-licensed, no webview, single stack, uimideul-proven recipes for overlay pill, tray, child-process settings. Slint rejected (GPL/commercial license vs Orbital MIT); Iced/Dioxus/GPUI rejected (0.x, unproven for transparent overlay, little docs); Tauri rejected (adds webview dependency + dual stack).
 - (2026-11-30) Spike overlay accent: **lavender `#C4B5FD`** (user preference) overrides the WPF/web `#60A5FA` for the Rust spike only; do not change the shipped WPF/website tokens under this decision.
 - (2026-11-30) Overlay window shape: clip with a DPI-scaled `SetWindowRgn` rounded region so there is no rectangular click-catching layer around the pill; draw the border inside the region (`StrokeKind::Inside`, inset 2 px) so all four edges render at equal weight.
+- (2026-11-30) UIA property access: use typed `IUIAutomationElement` methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) instead of decoding `VARIANT` from `GetCurrentPropertyValue`; read selected text with `GetText(-1)` and fall back to `ValuePattern.CurrentValue` when the selection is empty.
+- (2026-11-30) Click-chain state: keep `chain_count` across mouse-up so consecutive clicks can reach 2 and 3; reset it on mouse-down only when the click falls outside the double-click time/position window.
+- (2026-11-30) Phase 0 gate: **green** after the real Notepad end-to-end run (§8.6); proceed to Phase 1 with the SendInput marker and clipboard backup/restore as explicit Phase 1 work items.

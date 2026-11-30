@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::trace;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
@@ -125,6 +126,15 @@ fn set_mouse_hook(h: windows::Win32::UI::WindowsAndMessaging::HHOOK) {
 fn set_keyboard_hook(h: windows::Win32::UI::WindowsAndMessaging::HHOOK) {
     let addr = h.0 as usize;
     KEYBOARD_HOOK.get_or_init(|| std::sync::Mutex::new(None)).lock().unwrap().replace(addr);
+}
+
+fn class_of(hwnd: HWND) -> String {
+    if hwnd.0.is_null() {
+        return String::from("<null>");
+    }
+    let mut buf = [0u16; 128];
+    let n = unsafe { GetClassNameW(hwnd, &mut buf) };
+    String::from_utf16_lossy(&buf[..n as usize])
 }
 
 fn is_system_shell_hwnd(hwnd: HWND) -> bool {
@@ -252,6 +262,12 @@ unsafe extern "system" fn mouse_hook_callback(
         let fire_double_intermediate = m.is_double_click;
         m.long_pressed = false;
 
+        trace::log(format!(
+            "mouse down pt=({},{}) root={} inside={} chain={} dbl={} triple={}",
+            pt.0, pt.1, class_of(root), inside_client, m.chain_count,
+            m.is_double_click, m.is_triple_click
+        ));
+
         drop(m);
         spawn_long_press_check();
 
@@ -276,6 +292,11 @@ unsafe extern "system" fn mouse_hook_callback(
         };
         let inside = is_point_in_client(root, pt) && !is_system_shell_hwnd(root);
 
+        trace::log(format!(
+            "mouse up pt=({},{}) root={} inside={} triple={} double={} long={} dragged={}",
+            pt.0, pt.1, class_of(root), inside, is_triple, is_double, long_pressed, dragged
+        ));
+
         if let Some(down) = button_down_pos {
             let dx = (pt.0 - down.0).abs();
             let dy = (pt.1 - down.1).abs();
@@ -299,7 +320,6 @@ unsafe extern "system" fn mouse_hook_callback(
         m.dragged = false;
         m.button_down_pos = None;
         m.button_down_time = None;
-        m.chain_count = 0;
     } else if msg == WM_RBUTTONDOWN {
         let mut m = mouse().lock().unwrap();
         m.triple_click_down = false;
