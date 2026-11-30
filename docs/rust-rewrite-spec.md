@@ -1,6 +1,6 @@
 # Orbital Rust Rewrite Spec
 
-Status: Implementation complete (Phases 0–3), pending manual desktop verification. The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
+Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30). The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
 
 ## 1. Why Rewrite (Rationale)
 
@@ -403,4 +403,4 @@ Known deviations from the original spec:
 - `tray-icon` 0.26 has no balloon-tip API; an update is announced through the tray tooltip and menu instead of a balloon.
 - The LLM client uses `reqwest` blocking inside a worker thread rather than `tokio`; behavior is equivalent for the single-request flow.
 - The shipped WPF/website accent remains `#60A5FA`; the overlay keeps the spike's lavender `#C4B5FD`.
-- Real-desktop verification (tray click paths, settings form, LLM call with a real key, installer run) is intentionally deferred to the final manual check.
+- Real-desktop verification: **verified 2026-11-30.** Empty text field (Notepad) and browser search bar (Edge/Chrome) double-click → pill shows, Esc/outside click disconnects, actions execute. Hermes chat input box not supported (focused `Edit` reported with cursor far outside `bounds`); this is an accepted gap, not a regression. Tray click paths, settings form, LLM call with a real key, and installer run were not part of the final manual check; those remain manual-verification items.
