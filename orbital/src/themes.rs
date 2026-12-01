@@ -3,17 +3,28 @@ use windows::core::w;
 
 use crate::config::Theme;
 
+#[derive(Clone, Copy)]
 pub struct Palette {
     pub dark: bool,
-    pub bg: Color32,
-    pub surface: Color32,
-    pub elevated: Color32,
+    pub window_bg: Color32,
+    pub bar: Color32,
+    pub card: Color32,
+    pub input: Color32,
+    pub button: Color32,
+    pub highest: Color32,
+    pub action_row: Color32,
     pub border: Color32,
-    pub text_primary: Color32,
+    pub text: Color32,
     pub text_secondary: Color32,
+    pub accent: Color32,
     pub accent_text: Color32,
+    pub on_accent: Color32,
     pub success: Color32,
-    pub danger: Color32,
+    pub success_container: Color32,
+    pub on_success_container: Color32,
+    pub error: Color32,
+    pub error_container: Color32,
+    pub on_error_container: Color32,
 }
 
 impl Palette {
@@ -22,50 +33,51 @@ impl Palette {
         if dark {
             Self {
                 dark: true,
-                bg: Color32::from_rgb(0x1B, 0x1B, 0x1F),
-                surface: Color32::from_rgb(0x23, 0x23, 0x29),
-                elevated: Color32::from_rgb(0x2A, 0x2A, 0x31),
-                border: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x1A),
-                text_primary: Color32::from_rgb(0xF4, 0xF4, 0xF6),
-                text_secondary: Color32::from_rgb(0xA9, 0xA9, 0xB2),
+                window_bg: Color32::from_rgb(0x11, 0x13, 0x1B),
+                bar: Color32::from_rgb(0x19, 0x1B, 0x23),
+                card: Color32::from_rgb(0x1D, 0x1F, 0x27),
+                input: Color32::from_rgb(0x0C, 0x0E, 0x16),
+                button: Color32::from_rgb(0x28, 0x2A, 0x32),
+                highest: Color32::from_rgb(0x32, 0x34, 0x3D),
+                action_row: Color32::from_rgb(0x19, 0x1B, 0x23),
+                border: Color32::from_rgb(0x43, 0x46, 0x55),
+                text: Color32::from_rgb(0xE1, 0xE2, 0xED),
+                text_secondary: Color32::from_rgb(0xC3, 0xC6, 0xD7),
+                accent: Color32::from_rgb(0xC4, 0xB5, 0xFD),
                 accent_text: Color32::from_rgb(0xC4, 0xB5, 0xFD),
+                on_accent: Color32::from_rgb(0x21, 0x1A, 0x2E),
                 success: Color32::from_rgb(0x4A, 0xDE, 0x80),
-                danger: Color32::from_rgb(0xF8, 0x71, 0x71),
+                success_container: Color32::from_rgb(0xDC, 0xFC, 0xE7),
+                on_success_container: Color32::from_rgb(0x14, 0x53, 0x2D),
+                error: Color32::from_rgb(0xFF, 0xB4, 0xAB),
+                error_container: Color32::from_rgb(0x93, 0x00, 0x0A),
+                on_error_container: Color32::from_rgb(0xFF, 0xD9, 0xD6),
             }
         } else {
             Self {
                 dark: false,
-                bg: Color32::from_rgb(0xF5, 0xF5, 0xF7),
-                surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                elevated: Color32::from_rgb(0xF7, 0xF7, 0xF9),
-                border: Color32::from_rgba_unmultiplied(0x00, 0x00, 0x00, 0x14),
-                text_primary: Color32::from_rgb(0x1D, 0x1D, 0x20),
-                text_secondary: Color32::from_rgb(0x5C, 0x5C, 0x64),
+                window_bg: Color32::from_rgb(0xFA, 0xF8, 0xFF),
+                bar: Color32::from_rgb(0xF3, 0xF3, 0xFE),
+                card: Color32::from_rgb(0xED, 0xED, 0xF9),
+                input: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                button: Color32::from_rgb(0xE7, 0xE7, 0xF3),
+                highest: Color32::from_rgb(0xE1, 0xE2, 0xED),
+                action_row: Color32::from_rgb(0xF3, 0xF3, 0xFE),
+                border: Color32::from_rgb(0xC3, 0xC6, 0xD7),
+                text: Color32::from_rgb(0x19, 0x1B, 0x23),
+                text_secondary: Color32::from_rgb(0x43, 0x46, 0x55),
+                accent: Color32::from_rgb(0xC4, 0xB5, 0xFD),
                 accent_text: Color32::from_rgb(0x7C, 0x63, 0xC9),
+                on_accent: Color32::from_rgb(0x21, 0x1A, 0x2E),
                 success: Color32::from_rgb(0x15, 0x80, 0x3D),
-                danger: Color32::from_rgb(0xDC, 0x26, 0x26),
+                success_container: Color32::from_rgb(0xDC, 0xFC, 0xE7),
+                on_success_container: Color32::from_rgb(0x14, 0x53, 0x2D),
+                error: Color32::from_rgb(0xBA, 0x1A, 0x1A),
+                error_container: Color32::from_rgb(0xFF, 0xD9, 0xD6),
+                on_error_container: Color32::from_rgb(0x93, 0x00, 0x0A),
             }
         }
     }
-}
-
-pub fn system_accent() -> Option<Color32> {
-    let mut color = 0u32;
-    let mut opaque = windows::core::BOOL(0);
-    unsafe { windows::Win32::Graphics::Dwm::DwmGetColorizationColor(&mut color, &mut opaque) }
-        .ok()?;
-    let r = ((color >> 16) & 0xFF) as u8;
-    let g = ((color >> 8) & 0xFF) as u8;
-    let b = (color & 0xFF) as u8;
-    Some(blend_white(r, g, b, 35))
-}
-
-pub fn blend_white(r: u8, g: u8, b: u8, percent: u32) -> Color32 {
-    let p = percent.min(100) as u16;
-    let mix = |channel: u8| -> u8 {
-        ((channel as u16 * (100 - p) + 255 * p) / 100) as u8
-    };
-    Color32::from_rgb(mix(r), mix(g), mix(b))
 }
 
 pub fn resolved(theme: Theme) -> Theme {
@@ -103,37 +115,16 @@ pub fn resolved(theme: Theme) -> Theme {
     }
 }
 
-pub fn apply(visuals: &mut Visuals, theme: Theme, accent: Option<Color32>) {
+pub fn apply(visuals: &mut Visuals, theme: Theme) {
     let pal = Palette::for_theme(theme);
     visuals.dark_mode = pal.dark;
-    visuals.window_fill = pal.bg;
-    visuals.panel_fill = pal.bg;
-    visuals.override_text_color = Some(pal.text_primary);
-    visuals.selection.stroke.color = accent.unwrap_or(Color32::from_rgb(0x60, 0xA5, 0xFA));
-    visuals.hyperlink_color = visuals.selection.stroke.color;
-    visuals.widgets.active.bg_fill = visuals.selection.stroke.color;
-}
+    visuals.window_fill = pal.window_bg;
+    visuals.panel_fill = pal.window_bg;
+    visuals.override_text_color = Some(pal.text);
+    visuals.selection.stroke.color = pal.accent;
+    visuals.hyperlink_color = pal.accent_text;
+    visuals.text_edit_bg_color = Some(pal.input);
 
-pub fn polish(visuals: &mut Visuals) {
-    let (weak_fill, hover_fill, active_fill, stroke, hover_stroke, edit_bg) = if visuals.dark_mode {
-        (
-            Color32::from_rgb(0x30, 0x30, 0x30),
-            Color32::from_rgb(0x39, 0x39, 0x39),
-            Color32::from_rgb(0x47, 0x45, 0x52),
-            Color32::from_rgb(0x3A, 0x3A, 0x3A),
-            Color32::from_rgb(0x48, 0x48, 0x48),
-            Color32::from_rgb(0x2A, 0x2A, 0x31),
-        )
-    } else {
-        (
-            Color32::from_rgb(0xF5, 0xF5, 0xF5),
-            Color32::from_rgb(0xEC, 0xEC, 0xEC),
-            Color32::from_rgb(0xEE, 0xEA, 0xF6),
-            Color32::from_rgb(0xE2, 0xE2, 0xE2),
-            Color32::from_rgb(0xD4, 0xD4, 0xD4),
-            Color32::from_rgb(0xFF, 0xFF, 0xFF),
-        )
-    };
     let radius = CornerRadius::same(6);
     for widget in [
         &mut visuals.widgets.noninteractive,
@@ -144,13 +135,15 @@ pub fn polish(visuals: &mut Visuals) {
     ] {
         widget.corner_radius = radius;
     }
-    visuals.widgets.inactive.weak_bg_fill = weak_fill;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, stroke);
-    visuals.widgets.hovered.weak_bg_fill = hover_fill;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, hover_stroke);
-    visuals.widgets.active.weak_bg_fill = active_fill;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0, hover_stroke);
-    visuals.widgets.open.weak_bg_fill = hover_fill;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.0, hover_stroke);
-    visuals.text_edit_bg_color = Some(edit_bg);
+    visuals.widgets.noninteractive.weak_bg_fill = pal.button;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.inactive.weak_bg_fill = pal.button;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.hovered.weak_bg_fill = pal.highest;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.active.weak_bg_fill = pal.highest;
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.open.weak_bg_fill = pal.highest;
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.active.bg_fill = pal.accent;
 }

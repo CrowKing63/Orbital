@@ -30,7 +30,9 @@
   "Str_HotkeyKeyboxTooltip": "Click here, then press a key. Delete/Backspace to clear.",
   "Str_Clear": "Clear",
   "Str_Actions": "Actions",
+  "Str_NewAction": "New action",
   "Str_Import": "Import",
+  "Str_ActionPack": "Action pack",
   "Str_Export": "Export",
   "Str_AddAction": "+ Add",
   "Str_ColIcon": "Icon",
@@ -38,7 +40,7 @@
   "Str_ColPrompt": "Prompt",
   "Str_ColOutput": "Output",
   "Str_PopupTriggerHint": "Popup triggers: drag to select · double-click (word) · Shift+arrow keys / Ctrl+A · hold left button (≥ 300 ms) in a text field · custom hotkey above. Dismiss with Esc, right-click, or clicking outside.",
-  "Str_GitHubLink": "GitHub — CrowKing63/Orbital",
+  "Str_GitHubLink": "GitHub",
   "Str_MoveUp": "Move Up",
   "Str_MoveDown": "Move Down",
   "Str_SaveAndClose": "Save & Close",
@@ -73,6 +75,8 @@
   "Str_DisplayTextOnly": "Text Only",
   "Str_DisplayIconOnly": "Icon Only",
   "Str_RequiresSelection": "Requires selected text to run",
+  "Str_RequiresSelectionLabel": "Requires selection",
+  "Str_CleanOutputLabel": "Clean output",
   "Str_CleanOutput": "Clean output (strip AI commentary)",
   "Str_CleanOutputTooltip": "Instructs the AI to return only the result, without any explanation or preamble.",
   "Str_LoadPreset": "Load preset...",
@@ -116,5 +120,6 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "Result popup"
+  "Str_ResultPopup": "Result popup",
+  "Str_ButtonNameHint": "Shown as the button label in the overlay"
 }
