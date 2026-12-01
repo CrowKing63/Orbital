@@ -420,8 +420,7 @@ fn handle_trigger(
         capture.has_selection,
     ));
     let raw_point = cursor_point();
-    let point_logical = to_logical_point(raw_point);
-    trace::log(format!("trigger point={raw_point:?} (logical={point_logical:?})"));
+    trace::log(format!("trigger point={raw_point:?}"));
     let point_info = automation::point_element(raw_point);
     trace::log(format!("point_element: {point_info:?}"));
     if matches!(event,
@@ -498,7 +497,7 @@ fn handle_trigger(
         return;
     }
     *last_capture = Some(capture);
-    *child = spawn_overlay(state_path, dismiss_path, &actions, point_logical);
+    *child = spawn_overlay(state_path, dismiss_path, &actions, raw_point);
     *visible = actions.into_iter().map(|(i, _)| i).collect();
     *spawned_at = Instant::now();
     trace::log(format!("overlay spawn requested: visible={visible:?} child_set={}", child.is_some()));
@@ -529,6 +528,8 @@ fn spawn_overlay(
     actions: &[(usize, config::ActionProfile)],
     point: (i32, i32),
 ) -> Option<Child> {
+    let dpi = monitor_dpi_for(point);
+    let point = to_logical_with_dpi(point, dpi);
     let buttons: Vec<overlay::OverlayButton> = actions
         .iter()
         .map(|(_, a)| match a.display_mode {
@@ -560,7 +561,7 @@ fn spawn_overlay(
         .sum::<f32>();
     let icon_w = buttons.iter().filter(|b| b.icon.is_some()).count() as f32 * 18.0;
     let width = (text_w + icon_w).max(44.0) + 10.0 * (buttons.len().saturating_sub(1) as f32) + 24.0;
-    let area = popup::work_area();
+    let area = to_logical_rect(popup::work_area(), dpi);
     let width_i = width as i32;
     let x = (point.0 - width_i / 2).clamp(
         area.left + 4,
@@ -715,30 +716,40 @@ fn apply_llm_result(
             if popup_child.is_some() {
                 return;
             }
+            let cursor_raw = cursor_point();
+            let dpi = monitor_dpi_for(cursor_raw);
             let selection = outcome
                 .capture
                 .as_ref()
                 .and_then(|c| c.selection_rect)
-                .map(|r| popup::RectData {
-                    left: r.left,
-                    top: r.top,
-                    right: r.right,
-                    bottom: r.bottom,
+                .map(|r| {
+                    to_logical_rect(
+                        popup::RectData {
+                            left: r.left,
+                            top: r.top,
+                            right: r.right,
+                            bottom: r.bottom,
+                        },
+                        dpi,
+                    )
                 });
-            let action_bar = popup::RectData {
-                left: outcome.anchor.0,
-                top: outcome.anchor.1,
-                right: outcome.anchor.2,
-                bottom: outcome.anchor.3,
-            };
-            let cursor = cursor_point();
+            let action_bar = to_logical_rect(
+                popup::RectData {
+                    left: outcome.anchor.0,
+                    top: outcome.anchor.1,
+                    right: outcome.anchor.2,
+                    bottom: outcome.anchor.3,
+                },
+                dpi,
+            );
+            let cursor = to_logical_with_dpi(cursor_raw, dpi);
             let size = (420, 180);
             let (x, y) = popup::calculate_position(
                 settings.popup_placement,
                 cursor,
                 selection,
                 Some(action_bar),
-                popup::work_area(),
+                to_logical_rect(popup::work_area(), dpi),
                 size,
             );
             let state = popup::PopupState {
@@ -783,16 +794,50 @@ fn cursor_point() -> (i32, i32) {
     (point.x, point.y)
 }
 
-fn to_logical_point(pt: (i32, i32)) -> (i32, i32) {
-    use windows::Win32::UI::HiDpi::GetDpiForSystem;
-    let dpi = unsafe { GetDpiForSystem() } as i64;
+fn monitor_dpi_for(pt: (i32, i32)) -> u32 {
+    let monitor = unsafe {
+        windows::Win32::Graphics::Gdi::MonitorFromPoint(
+            POINT { x: pt.0, y: pt.1 },
+            windows::Win32::Graphics::Gdi::MONITOR_DEFAULTTONEAREST,
+        )
+    };
+    if !monitor.0.is_null() {
+        let mut xi = 0u32;
+        let mut yi = 0u32;
+        let ok = unsafe {
+            windows::Win32::UI::HiDpi::GetDpiForMonitor(
+                monitor,
+                windows::Win32::UI::HiDpi::MDT_EFFECTIVE_DPI,
+                &mut xi,
+                &mut yi,
+            )
+        };
+        if ok.is_ok() && xi > 0 {
+            return xi;
+        }
+    }
+    unsafe { windows::Win32::UI::HiDpi::GetDpiForSystem() }
+}
+
+fn to_logical_with_dpi(pt: (i32, i32), dpi: u32) -> (i32, i32) {
     if dpi > 0 && dpi != 96 {
         (
-            (pt.0 as i64 * 96 / dpi) as i32,
-            (pt.1 as i64 * 96 / dpi) as i32,
+            (pt.0 as i64 * 96 / dpi as i64) as i32,
+            (pt.1 as i64 * 96 / dpi as i64) as i32,
         )
     } else {
         pt
+    }
+}
+
+fn to_logical_rect(r: popup::RectData, dpi: u32) -> popup::RectData {
+    let (l, t) = to_logical_with_dpi((r.left, r.top), dpi);
+    let (rt, b) = to_logical_with_dpi((r.right, r.bottom), dpi);
+    popup::RectData {
+        left: l,
+        top: t,
+        right: rt,
+        bottom: b,
     }
 }
 

@@ -7,7 +7,6 @@ use crate::trace;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
-use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetAncestor, GetClassNameW, GetClientRect, GetCursorPos, GetSystemMetrics,
     GetWindowRect, WindowFromPoint, GA_ROOT, MSLLHOOKSTRUCT, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL,
@@ -162,21 +161,6 @@ fn is_system_shell_hwnd(hwnd: HWND) -> bool {
     )
 }
 
-fn system_dpi() -> u32 {
-    unsafe { GetDpiForSystem() }
-}
-
-fn logical_pt(pt: (i32, i32)) -> (i32, i32) {
-    let dpi = system_dpi();
-    if dpi > 0 && dpi != 96 {
-        let x = pt.0 as i64 * 96 / dpi as i64;
-        let y = pt.1 as i64 * 96 / dpi as i64;
-        (x as i32, y as i32)
-    } else {
-        pt
-    }
-}
-
 fn is_point_in_client(hwnd: HWND, pt: (i32, i32)) -> bool {
     if hwnd.0.is_null() {
         return false;
@@ -256,7 +240,7 @@ unsafe extern "system" fn mouse_hook_callback(
     if msg == WM_LBUTTONDOWN {
         let hs = unsafe { *(lparam.0 as *const MSLLHOOKSTRUCT) };
         let raw_pt = (hs.pt.x, hs.pt.y);
-        let pt = logical_pt(raw_pt);
+        let pt = raw_pt;
         let hwnd = unsafe { WindowFromPoint(windows::Win32::Foundation::POINT { x: pt.0, y: pt.1 }) };
         let root = root_of(hwnd);
         let inside = is_point_in_client(root, pt) && !is_system_shell_hwnd(root);
@@ -268,7 +252,7 @@ unsafe extern "system" fn mouse_hook_callback(
         let cx = unsafe { GetSystemMetrics(windows::Win32::UI::WindowsAndMessaging::SM_CXDOUBLECLK) };
         let cy = unsafe { GetSystemMetrics(windows::Win32::UI::WindowsAndMessaging::SM_CYDOUBLECLK) };
         let within = inside && elapsed <= double_time && dx <= cx && dy <= cy;
-        trace::log(format!("dbl chain: raw={raw_pt:?} converted={pt:?} hwnd=0x{:X} root=0x{:X} inside={} within={} elapsed={}ms dx={} dy={} cx={} cy={} chain={}", hwnd.0 as usize, root.0 as usize, inside, within, elapsed, dx, dy, cx, cy, m.chain_count));
+        trace::log(format!("dbl chain: pt={pt:?} hwnd=0x{:X} root=0x{:X} inside={} within={} elapsed={}ms dx={} dy={} cx={} cy={} chain={}", hwnd.0 as usize, root.0 as usize, inside, within, elapsed, dx, dy, cx, cy, m.chain_count));
         m.chain_count = if within && m.chain_count < 3 {
             m.chain_count + 1
         } else {
@@ -300,7 +284,7 @@ unsafe extern "system" fn mouse_hook_callback(
             return next_mouse(code, wparam, lparam);
         }
         let raw_pt = (hs.pt.x, hs.pt.y);
-        let pt = logical_pt(raw_pt);
+        let pt = raw_pt;
         let mut m = mouse().lock().unwrap();
         let is_triple = m.is_triple_click;
         let is_double = m.is_double_click;
