@@ -1,4 +1,4 @@
-use egui::{Color32, Visuals};
+use egui::{Color32, CornerRadius, Stroke, Visuals};
 use windows::core::w;
 
 use crate::config::Theme;
@@ -81,4 +81,45 @@ pub fn apply(visuals: &mut Visuals, theme: Theme, accent: Option<Color32>) {
     visuals.selection.stroke.color = accent.unwrap_or(Color32::from_rgb(0x60, 0xA5, 0xFA));
     visuals.hyperlink_color = visuals.selection.stroke.color;
     visuals.widgets.active.bg_fill = visuals.selection.stroke.color;
+}
+
+pub fn polish(visuals: &mut Visuals) {
+    let (weak_fill, hover_fill, active_fill, stroke, hover_stroke, edit_bg) = if visuals.dark_mode {
+        (
+            Color32::from_rgb(0x30, 0x30, 0x30),
+            Color32::from_rgb(0x39, 0x39, 0x39),
+            Color32::from_rgb(0x47, 0x45, 0x52),
+            Color32::from_rgb(0x3A, 0x3A, 0x3A),
+            Color32::from_rgb(0x48, 0x48, 0x48),
+            Color32::from_rgb(0x1B, 0x1B, 0x1B),
+        )
+    } else {
+        (
+            Color32::from_rgb(0xF5, 0xF5, 0xF5),
+            Color32::from_rgb(0xEC, 0xEC, 0xEC),
+            Color32::from_rgb(0xEE, 0xEA, 0xF6),
+            Color32::from_rgb(0xE2, 0xE2, 0xE2),
+            Color32::from_rgb(0xD4, 0xD4, 0xD4),
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+        )
+    };
+    let radius = CornerRadius::same(6);
+    for widget in [
+        &mut visuals.widgets.noninteractive,
+        &mut visuals.widgets.inactive,
+        &mut visuals.widgets.hovered,
+        &mut visuals.widgets.active,
+        &mut visuals.widgets.open,
+    ] {
+        widget.corner_radius = radius;
+    }
+    visuals.widgets.inactive.weak_bg_fill = weak_fill;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, stroke);
+    visuals.widgets.hovered.weak_bg_fill = hover_fill;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, hover_stroke);
+    visuals.widgets.active.weak_bg_fill = active_fill;
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0, hover_stroke);
+    visuals.widgets.open.weak_bg_fill = hover_fill;
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0, hover_stroke);
+    visuals.text_edit_bg_color = Some(edit_bg);
 }

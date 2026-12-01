@@ -1,6 +1,6 @@
 # Orbital Rust Rewrite Spec
 
-Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30). The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
+Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30), post-fix re-verification done (2026-12-01). The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
 
 ## 1. Why Rewrite (Rationale)
 
@@ -219,6 +219,7 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 ### 5.8 Settings window (settings.rs)
 
 - Whole layout, provider combo (OpenAI/OpenRouter/Custom), API key field, model field, theme radio (Dark/Light/System), language dropdown, startup checkbox, sound checkbox, 4 trigger toggles, hotkey capture (modifier combo + VK, display + clear), popup placement mode, auto-close enable/seconds, actions list (add/edit/delete/move up/move down, export/import JSON pack, presets menu), version display, update-available link, GitHub link.
+- Redesigned 2026-12-01: card sections with 10 px rounded corners and 14 px inner margin, lavender accent pill buttons, theme-aware widget styling (6 px radius, subtler strokes, tinted text edit bg), right-aligned footer with status line, title row with version and GitHub/exit buttons, full-width inputs, hover-text tooltips on action controls.
 - DPAPI-managed API key; "API key configured" state; rebuild executor after save.
 - Validation: empty name rejected; import validation (required name, valid ResultAction, no duplicates within file); No-op merge mode.
 - Behavior parity: display mode (TextAndIcon/TextOnly/IconOnly) per action, CleanOutput checkbox, RequiresSelection checkbox.
@@ -403,4 +404,4 @@ Known deviations from the original spec:
 - `tray-icon` 0.26 has no balloon-tip API; an update is announced through the tray tooltip and menu instead of a balloon.
 - The LLM client uses `reqwest` blocking inside a worker thread rather than `tokio`; behavior is equivalent for the single-request flow.
 - The shipped WPF/website accent remains `#60A5FA`; the overlay keeps the spike's lavender `#C4B5FD`.
-- Real-desktop verification: **verified 2026-11-30.** Empty text field (Notepad) and browser search bar (Edge/Chrome) double-click → pill shows, Esc/outside click disconnects, actions execute. Hermes chat input box not supported (focused `Edit` reported with cursor far outside `bounds`); this is an accepted gap, not a regression. Tray click paths, settings form, LLM call with a real key, and installer run were not part of the final manual check; those remain manual-verification items.
+- Real-desktop verification: **verified 2026-11-30**, post-fix re-verification **completed 2026-12-01** covering the four follow-up fixes (`296fae0` DPI-aware overlay positioning, `1f380e9` cursor + UIA point spawn gating, `e5976fd` per-monitor DPI placement + static CRT portable build, `fe05b6d` browser title-bar zone exclusion). Empty text field (Notepad) and browser search bar (Edge/Chrome) double-click → pill shows, Esc/outside click disconnects, actions execute. Hermes chat input box not supported (focused `Edit` reported with cursor far outside `bounds`); this is an accepted gap, not a regression. Remaining manual-verification items: tray click paths, settings form (post-redesign 2026-12-01), LLM call with a real key, installer run.
