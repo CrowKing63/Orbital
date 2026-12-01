@@ -198,30 +198,43 @@ fn run_parent() {
         }
 
         while let Ok(event) = event_rx.try_recv() {
+            trace::log(format!("hook event: {event:?}"));
             match event {
                 hooks::TriggerEvent::Escape
                 | hooks::TriggerEvent::ClipboardShortcut
                 | hooks::TriggerEvent::RightClickDown => {
+                    trace::log(format!("dismiss path: {event:?} child_present={}", child.is_some()));
                     dismiss(&dismiss_path, &mut last_dismiss, child.is_some());
                 }
                 hooks::TriggerEvent::MouseDown => {
+                    let spawned_ms = spawned_at.elapsed().as_millis();
+                    let since_trigger_ms = Instant::now().duration_since(last_trigger).as_millis();
+                    trace::log(format!(
+                        "mousedown dismiss gate: child_present={} spawned_ms={spawned_ms} since_last_trigger_ms={since_trigger_ms}",
+                        child.is_some(),
+                    ));
                     if child.is_some()
-                        && spawned_at.elapsed().as_millis() > 300
-                        && Instant::now().duration_since(last_trigger).as_millis() >= 600
+                        && spawned_ms > 300
+                        && since_trigger_ms >= 600
                     {
                         let mut pos = POINT { x: 0, y: 0 };
                         let _ = unsafe { GetCursorPos(&mut pos) };
                         match overlay_rect() {
                             Some(rect) => {
+                                trace::log(format!("mousedown dismiss: cursor={pos:?} overlay_rect={rect:?}"));
                                 if pos.x < rect.left
                                     || pos.x > rect.right
                                     || pos.y < rect.top
                                     || pos.y > rect.bottom
                                 {
+                                    trace::log("mousedown dismiss: cursor outside rect");
                                     dismiss(&dismiss_path, &mut last_dismiss, true);
                                 }
                             }
-                            None => dismiss(&dismiss_path, &mut last_dismiss, true),
+                            None => {
+                                trace::log("mousedown dismiss: overlay rect not found");
+                                dismiss(&dismiss_path, &mut last_dismiss, true);
+                            }
                         }
                     }
                 }
@@ -286,7 +299,9 @@ fn handle_trigger(
     state_path: &std::path::Path,
     dismiss_path: &std::path::Path,
 ) {
+    trace::log(format!("trigger enter: event={event:?} child_present={}", child.is_some()));
     if child.is_some() {
+        trace::log("trigger bail: overlay already running");
         return;
     }
     let enabled = match event {
@@ -299,15 +314,22 @@ fn handle_trigger(
         hooks::TriggerEvent::CustomHotkey => true,
         _ => false,
     };
+    trace::log(format!("trigger settings gate: event={event:?} enabled={enabled}"));
     if !enabled {
         return;
     }
     let now = Instant::now();
-    if now.duration_since(*last_trigger).as_millis() < 80 {
+    let since_last = now.duration_since(*last_trigger).as_millis();
+    trace::log(format!("trigger debounce: since_last_trigger_ms={since_last}"));
+    if since_last < 80 {
+        trace::log("trigger bail: debounced (<80ms since last trigger)");
         return;
     }
     *last_trigger = now;
-    if now.duration_since(*last_dismiss).as_millis() < 150 {
+    let since_dismiss = now.duration_since(*last_dismiss).as_millis();
+    trace::log(format!("trigger suppression: since_last_dismiss_ms={since_dismiss}"));
+    if since_dismiss < 150 {
+        trace::log("trigger bail: suppressed (<150ms since last dismiss)");
         return;
     }
 
@@ -315,26 +337,55 @@ fn handle_trigger(
     let capture = match automation::capture() {
         Some(c) => c,
         None => {
-            trace::log("capture failed");
+            trace::log("capture failed: automation::capture() returned None");
             return;
         }
     };
-    let point = cursor_point();
+    trace::log(format!(
+        "capture: element={:?} class={:?} ctrl={} selected={:?} doc_len={} value_len={} selection_rect={:?} writable={} has_selection={}",
+        capture.element_name,
+        capture.class_name,
+        capture.control_type,
+        capture.selected_text,
+        capture.document_text.len(),
+        capture.value_text.len(),
+        capture.selection_rect,
+        capture.is_editable,
+        capture.has_selection,
+    ));
+    let raw_point = cursor_point();
+    let point = to_logical_point(raw_point);
+    trace::log(format!("trigger point={point:?} (raw={raw_point:?})"));
     let point_info = automation::point_element(point);
+    trace::log(format!("point_element: {point_info:?}"));
     let hwnd = unsafe { windows::Win32::UI::WindowsAndMessaging::WindowFromPoint(POINT { x: point.0, y: point.1 }) };
     let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
-    let verification = capture.has_selection || automation::selection_bounds().is_some();
+    trace::log(format!("hwnd_null={} root_null={} hwnd_class={:?} root_class={:?}", hwnd.0.is_null(), root.0.is_null(), class_of(hwnd), class_of(root)));
+    let selection_bounds = automation::selection_bounds();
+    let verification = capture.has_selection || selection_bounds.is_some();
+    trace::log(format!("verification: has_selection={} selection_bounds={selection_bounds:?} => verification={}", capture.has_selection, verification));
     let focused_rect = automation::focused_element_rect();
+    trace::log(format!("focused_element_rect={focused_rect:?}"));
+    let selection_rect = capture.selection_rect.map(|r| (r.left, r.top, r.right, r.bottom));
+    let bounds = selection_rect.or_else(|| focused_rect.map(|r| (r.left, r.top, r.right, r.bottom)));
+    trace::log(format!("bounds fallback: selection_rect={selection_rect:?} focused_rect={focused_rect:?} -> bounds={bounds:?}"));
     let focused = Some(triggers::FocusInfo {
         control_type: automation::control_type_of(capture.control_type),
         writable: capture.is_editable,
         has_text_pattern: capture.has_selection || !capture.document_text.is_empty(),
         has_selection: capture.has_selection,
-        bounds: capture
-            .selection_rect
-            .map(|r| (r.left, r.top, r.right, r.bottom))
-            .or_else(|| focused_rect.map(|r| (r.left, r.top, r.right, r.bottom))),
+        bounds,
     });
+    let is_keyboard = matches!(event, hooks::TriggerEvent::KeyboardSelection | hooks::TriggerEvent::CustomHotkey | hooks::TriggerEvent::LongPress);
+    trace::log(format!(
+        "classify inputs: is_keyboard={} selection_intent=true verified={} point_control={:?} point_writable={:?} point_has_selection={:?} point_parent={:?}",
+        is_keyboard,
+        verification,
+        point_info.map(|p| p.control_type),
+        point_info.map(|p| p.writable),
+        point_info.map(|p| p.has_selection),
+        point_info.and_then(|p| p.parent_control_type),
+    ));
     let decision = triggers::classify(
         &class_of(hwnd),
         &class_of(root),
@@ -344,31 +395,35 @@ fn handle_trigger(
         point_info.map(|p| p.control_type),
         point_info.map(|p| p.writable).unwrap_or(false),
         point_info.map(|p| p.has_selection).unwrap_or(false),
-        matches!(event, hooks::TriggerEvent::KeyboardSelection | hooks::TriggerEvent::CustomHotkey | hooks::TriggerEvent::LongPress),
+        is_keyboard,
         true,
         verification,
         point_info.and_then(|p| p.parent_control_type),
     );
     trace::log(format!(
-        "trigger {event:?} decision={decision:?} selected={:?} focused={:?} point={:?} point_info={:?} hwnd={:?} root={:?}",
-        capture.selected_text,
-        focused,
-        point,
-        point_info,
+        "trigger verdict: event={event:?} decision={decision:?} hwnd_class={:?} root_class={:?}",
         class_of(hwnd),
         class_of(root),
     ));
     if decision.case == triggers::TriggerCase::Unsupported {
+        trace::log("trigger bail: decision=Unsupported");
         return;
     }
     let actions = visible_actions(settings, decision);
+    trace::log(format!(
+        "visible_actions: count={} names={:?}",
+        actions.len(),
+        actions.iter().map(|(_, a)| a.name.clone()).collect::<Vec<_>>(),
+    ));
     if actions.is_empty() {
+        trace::log("trigger bail: no visible actions");
         return;
     }
     *last_capture = Some(capture);
     *child = spawn_overlay(state_path, dismiss_path, &actions, point);
     *visible = actions.into_iter().map(|(i, _)| i).collect();
     *spawned_at = Instant::now();
+    trace::log(format!("overlay spawn requested: visible={visible:?} child_set={}", child.is_some()));
 }
 
 fn visible_actions(
@@ -376,15 +431,18 @@ fn visible_actions(
     decision: triggers::TriggerDecision,
 ) -> Vec<(usize, config::ActionProfile)> {
     let allow_llm = !settings.encrypted_api_key.is_empty();
-    settings
-        .actions
-        .iter()
-        .enumerate()
-        .filter(|(_, action)| {
-            actions::is_visible(action, decision.is_editable, decision.has_text, allow_llm)
-        })
-        .map(|(index, action)| (index, action.clone()))
-        .collect()
+    let mut out = Vec::new();
+    for (index, action) in settings.actions.iter().enumerate() {
+        let visible = actions::is_visible(action, decision.is_editable, decision.has_text, allow_llm);
+        trace::log(format!(
+            "action filter: idx={} name={:?} is_editable={} has_text={} allow_llm={} visible={}",
+            index, action.name, decision.is_editable, decision.has_text, allow_llm, visible,
+        ));
+        if visible {
+            out.push((index, action.clone()));
+        }
+    }
+    out
 }
 
 fn spawn_overlay(
@@ -438,28 +496,42 @@ fn spawn_overlay(
             .max(area.top + 4)
     };
     let state = overlay::OverlayState {
-        buttons,
+        buttons: buttons.clone(),
         x,
         y,
         width,
     };
+    trace::log(format!("spawn_overlay: point={point:?} width={width_i} x={x} y={y} buttons={}", buttons.len()));
     let _ = std::fs::remove_file(dismiss_path);
     let json = serde_json::to_string(&state).unwrap_or_default();
     if std::fs::write(state_path, json).is_err() {
+        trace::log("spawn_overlay: failed to write state json");
         return None;
     }
     let exe = match std::env::current_exe() {
         Ok(p) => p,
-        Err(_) => return None,
+        Err(e) => {
+            trace::log(format!("spawn_overlay: current_exe failed: {e}"));
+            return None;
+        }
     };
-    Command::new(exe)
+    match Command::new(exe)
         .arg("--overlay")
         .arg("--state")
         .arg(state_path)
         .arg("--dismiss")
         .arg(dismiss_path)
         .spawn()
-        .ok()
+    {
+        Ok(child) => {
+            trace::log(format!("spawn_overlay: child spawned pid={:?} state={state_path:?} dismiss={dismiss_path:?}", child.id()));
+            Some(child)
+        }
+        Err(e) => {
+            trace::log(format!("spawn_overlay: spawn failed: {e}"));
+            None
+        }
+    }
 }
 
 fn spawn_child(mode: &str, args: &[&std::path::Path]) -> Option<Child> {
@@ -619,9 +691,11 @@ fn apply_llm_result(
 
 fn dismiss(path: &std::path::Path, last_dismiss: &mut Instant, overlay_running: bool) {
     if !overlay_running {
+        trace::log("dismiss: skipped (no overlay running)");
         return;
     }
     let _ = std::fs::write(path, "1");
+    trace::log("dismiss: flag written");
     *last_dismiss = Instant::now();
 }
 
@@ -629,6 +703,19 @@ fn cursor_point() -> (i32, i32) {
     let mut point = POINT { x: 0, y: 0 };
     let _ = unsafe { GetCursorPos(&mut point) };
     (point.x, point.y)
+}
+
+fn to_logical_point(pt: (i32, i32)) -> (i32, i32) {
+    use windows::Win32::UI::HiDpi::GetDpiForSystem;
+    let dpi = unsafe { GetDpiForSystem() } as i64;
+    if dpi > 0 && dpi != 96 {
+        (
+            (pt.0 as i64 * 96 / dpi) as i32,
+            (pt.1 as i64 * 96 / dpi) as i32,
+        )
+    } else {
+        pt
+    }
 }
 
 fn class_of(hwnd: HWND) -> String {
