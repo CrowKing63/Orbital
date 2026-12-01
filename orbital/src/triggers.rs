@@ -111,6 +111,7 @@ pub fn classify(
     point_control: Option<ControlType>,
     point_writable: bool,
     point_has_selection: bool,
+    point_has_text_pattern: bool,
     is_keyboard: bool,
     selection_intent: bool,
     outside_selection_verified: bool,
@@ -140,11 +141,7 @@ pub fn classify(
                     None => false,
                 }
             };
-            let trusted_editable = matches!(
-                info.control_type,
-                ControlType::Edit | ControlType::Document | ControlType::ComboBox
-            ) && info.writable;
-            if inside || trusted_editable {
+            if inside {
                 if info.writable {
                     return TriggerDecision::input_field(info.has_selection);
                 }
@@ -170,7 +167,7 @@ pub fn classify(
                     outside_or_unsupported(selection_intent, outside_selection_verified)
                 };
             }
-            ControlType::Pane if point_has_selection || has_text_pattern(point_control) => {
+            ControlType::Pane if point_has_selection || point_has_text_pattern => {
                 return TriggerDecision::input_field(point_has_selection);
             }
             _ => {}
@@ -200,10 +197,6 @@ pub fn classify(
         return TriggerDecision::input_field(true);
     }
     TriggerDecision::UNSUPPORTED
-}
-
-fn has_text_pattern(control: Option<ControlType>) -> bool {
-    matches!(control, Some(ControlType::Pane))
 }
 
 fn outside_or_unsupported(selection_intent: bool, verified: bool) -> TriggerDecision {

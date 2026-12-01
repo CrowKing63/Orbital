@@ -87,7 +87,7 @@ fn classifier_excludes_shell_and_uses_focus() {
     };
     let decision = triggers::classify(
         "RichEditD2DPT", "Notepad", "notepad", (10, 10), Some(focused), None,
-        false, false, false, true, true, None,
+        false, false, false, false, true, true, None,
     );
     assert_eq!(decision.case, TriggerCase::InputField);
     assert!(decision.is_editable);
@@ -95,7 +95,7 @@ fn classifier_excludes_shell_and_uses_focus() {
 
     let excluded = triggers::classify(
         "SysListView32", "Progman", "explorer", (10, 10), Some(focused), None,
-        false, false, false, true, true, None,
+        false, false, false, false, true, true, None,
     );
     assert_eq!(excluded.case, TriggerCase::Unsupported);
 }
@@ -104,19 +104,19 @@ fn classifier_excludes_shell_and_uses_focus() {
 fn classifier_point_and_browser_paths() {
     let decision = triggers::classify(
         "Chrome_WidgetWin_1", "Chrome_WidgetWin_1", "chrome", (10, 10), None,
-        Some(ControlType::Group), false, false, false, true, true, Some(ControlType::Group),
+        Some(ControlType::Group), false, false, false, false, true, true, Some(ControlType::Group),
     );
     assert_eq!(decision.case, TriggerCase::OutsideSelection);
 
     let decision = triggers::classify(
         "RichEditD2DPT", "Notepad", "notepad", (10, 10), None,
-        Some(ControlType::Edit), true, true, false, true, true, None,
+        Some(ControlType::Edit), true, true, false, false, true, true, None,
     );
     assert_eq!(decision.case, TriggerCase::InputField);
 
     let decision = triggers::classify(
         "SomeClass", "SomeRoot", "app", (10, 10), None,
-        Some(ControlType::Document), false, false, false, true, false, None,
+        Some(ControlType::Document), false, false, false, false, true, false, None,
     );
     assert_eq!(decision.case, TriggerCase::Unsupported);
 }

@@ -317,21 +317,22 @@ fn cursor_is_text_ish() -> (bool, String) {
 
 fn point_is_text_target(p: Option<automation::PointElement>) -> bool {
     match p {
-        Some(p) => {
-            let text_control = matches!(
-                p.control_type,
-                triggers::ControlType::Edit
-                    | triggers::ControlType::ComboBox
-                    | triggers::ControlType::Document
-                    | triggers::ControlType::Text
-                    | triggers::ControlType::Pane
-            );
-            text_control
-                || p.writable
-                || p.has_selection
-                || p.has_text_pattern
-                || matches!(p.parent_control_type, Some(triggers::ControlType::Edit | triggers::ControlType::Document))
-        }
+        Some(p) => match p.control_type {
+            triggers::ControlType::Edit
+            | triggers::ControlType::ComboBox
+            | triggers::ControlType::Document
+            | triggers::ControlType::Text => true,
+            triggers::ControlType::Pane => p.has_selection || p.has_text_pattern,
+            _ => {
+                p.writable
+                    || p.has_selection
+                    || p.has_text_pattern
+                    || matches!(
+                        p.parent_control_type,
+                        Some(triggers::ControlType::Edit | triggers::ControlType::Document)
+                    )
+            }
+        },
         None => false,
     }
 }
@@ -455,12 +456,13 @@ fn handle_trigger(
     });
     let is_keyboard = matches!(event, hooks::TriggerEvent::KeyboardSelection | hooks::TriggerEvent::CustomHotkey | hooks::TriggerEvent::LongPress);
     trace::log(format!(
-        "classify inputs: is_keyboard={} selection_intent=true verified={} point_control={:?} point_writable={:?} point_has_selection={:?} point_parent={:?}",
+        "classify inputs: is_keyboard={} selection_intent=true verified={} point_control={:?} point_writable={:?} point_has_selection={:?} point_has_text_pattern={:?} point_parent={:?}",
         is_keyboard,
         verification,
         point_info.map(|p| p.control_type),
         point_info.map(|p| p.writable),
         point_info.map(|p| p.has_selection),
+        point_info.map(|p| p.has_text_pattern),
         point_info.and_then(|p| p.parent_control_type),
     ));
     let decision = triggers::classify(
@@ -472,6 +474,7 @@ fn handle_trigger(
         point_info.map(|p| p.control_type),
         point_info.map(|p| p.writable).unwrap_or(false),
         point_info.map(|p| p.has_selection).unwrap_or(false),
+        point_info.map(|p| p.has_text_pattern).unwrap_or(false),
         is_keyboard,
         true,
         verification,
