@@ -3,6 +3,52 @@ use windows::core::w;
 
 use crate::config::Theme;
 
+pub struct Palette {
+    pub dark: bool,
+    pub bg: Color32,
+    pub surface: Color32,
+    pub elevated: Color32,
+    pub border: Color32,
+    pub text_primary: Color32,
+    pub text_secondary: Color32,
+    pub accent_text: Color32,
+    pub success: Color32,
+    pub danger: Color32,
+}
+
+impl Palette {
+    pub fn for_theme(theme: Theme) -> Self {
+        let dark = resolved(theme) == Theme::Dark;
+        if dark {
+            Self {
+                dark: true,
+                bg: Color32::from_rgb(0x1B, 0x1B, 0x1F),
+                surface: Color32::from_rgb(0x23, 0x23, 0x29),
+                elevated: Color32::from_rgb(0x2A, 0x2A, 0x31),
+                border: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x1A),
+                text_primary: Color32::from_rgb(0xF4, 0xF4, 0xF6),
+                text_secondary: Color32::from_rgb(0xA9, 0xA9, 0xB2),
+                accent_text: Color32::from_rgb(0xC4, 0xB5, 0xFD),
+                success: Color32::from_rgb(0x4A, 0xDE, 0x80),
+                danger: Color32::from_rgb(0xF8, 0x71, 0x71),
+            }
+        } else {
+            Self {
+                dark: false,
+                bg: Color32::from_rgb(0xF5, 0xF5, 0xF7),
+                surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                elevated: Color32::from_rgb(0xF7, 0xF7, 0xF9),
+                border: Color32::from_rgba_unmultiplied(0x00, 0x00, 0x00, 0x14),
+                text_primary: Color32::from_rgb(0x1D, 0x1D, 0x20),
+                text_secondary: Color32::from_rgb(0x5C, 0x5C, 0x64),
+                accent_text: Color32::from_rgb(0x7C, 0x63, 0xC9),
+                success: Color32::from_rgb(0x15, 0x80, 0x3D),
+                danger: Color32::from_rgb(0xDC, 0x26, 0x26),
+            }
+        }
+    }
+}
+
 pub fn system_accent() -> Option<Color32> {
     let mut color = 0u32;
     let mut opaque = windows::core::BOOL(0);
@@ -58,26 +104,11 @@ pub fn resolved(theme: Theme) -> Theme {
 }
 
 pub fn apply(visuals: &mut Visuals, theme: Theme, accent: Option<Color32>) {
-    let dark = resolved(theme) == Theme::Dark;
-    let bg = if dark {
-        Color32::from_rgb(0x20, 0x20, 0x20)
-    } else {
-        Color32::from_rgb(0xF3, 0xF3, 0xF3)
-    };
-    let panel = if dark {
-        Color32::from_rgb(0x2A, 0x2A, 0x2A)
-    } else {
-        Color32::from_rgb(0xFF, 0xFF, 0xFF)
-    };
-    let text = if dark {
-        Color32::from_rgb(0xF3, 0xF3, 0xF3)
-    } else {
-        Color32::from_rgb(0x20, 0x20, 0x20)
-    };
-    visuals.dark_mode = dark;
-    visuals.window_fill = panel;
-    visuals.panel_fill = bg;
-    visuals.override_text_color = Some(text);
+    let pal = Palette::for_theme(theme);
+    visuals.dark_mode = pal.dark;
+    visuals.window_fill = pal.bg;
+    visuals.panel_fill = pal.bg;
+    visuals.override_text_color = Some(pal.text_primary);
     visuals.selection.stroke.color = accent.unwrap_or(Color32::from_rgb(0x60, 0xA5, 0xFA));
     visuals.hyperlink_color = visuals.selection.stroke.color;
     visuals.widgets.active.bg_fill = visuals.selection.stroke.color;
@@ -91,7 +122,7 @@ pub fn polish(visuals: &mut Visuals) {
             Color32::from_rgb(0x47, 0x45, 0x52),
             Color32::from_rgb(0x3A, 0x3A, 0x3A),
             Color32::from_rgb(0x48, 0x48, 0x48),
-            Color32::from_rgb(0x1B, 0x1B, 0x1B),
+            Color32::from_rgb(0x2A, 0x2A, 0x31),
         )
     } else {
         (

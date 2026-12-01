@@ -1,6 +1,6 @@
 use egui::{
     Align, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Key, Layout, RichText,
-    Sense, UiBuilder, ViewportBuilder, Widget,
+    Response, Sense, UiBuilder, ViewportBuilder, Widget,
 };
 
 use crate::config::{self, ActionProfile, AppSettings, ButtonDisplayMode, Theme};
@@ -77,17 +77,20 @@ struct SettingsApp {
     capturing_hotkey: bool,
     status: String,
     status_kind: StatusKind,
+    status_time: Option<std::time::Instant>,
     pack_path: String,
     new_action_name: String,
     exit_code: std::sync::Arc<std::sync::Mutex<i32>>,
     applied_theme: Theme,
     dark: bool,
+    pal: themes::Palette,
 }
 
 impl SettingsApp {
     fn new(settings: AppSettings) -> Self {
         let key_configured = !settings.encrypted_api_key.is_empty();
-        let dark = themes::resolved(settings.theme) == Theme::Dark;
+        let pal = themes::Palette::for_theme(settings.theme);
+        let dark = pal.dark;
         let applied_theme = settings.theme;
         Self {
             settings,
@@ -96,20 +99,28 @@ impl SettingsApp {
             capturing_hotkey: false,
             status: String::new(),
             status_kind: StatusKind::None,
+            status_time: None,
             pack_path: String::new(),
             new_action_name: String::new(),
             exit_code: std::sync::Arc::new(std::sync::Mutex::new(0)),
             applied_theme,
             dark,
+            pal,
         }
     }
 
     fn set_status(&mut self, kind: StatusKind, text: String) {
         if text.is_empty() {
             self.status_kind = StatusKind::None;
+            self.status_time = None;
             self.status.clear();
         } else {
             self.status_kind = kind;
+            self.status_time = if kind == StatusKind::Success {
+                Some(std::time::Instant::now())
+            } else {
+                None
+            };
             self.status = text;
         }
     }
@@ -158,62 +169,32 @@ impl SettingsApp {
     }
 
     fn card_fill(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgb(0x2A, 0x2A, 0x2A)
-        } else {
-            Color32::from_rgb(0xFF, 0xFF, 0xFF)
-        }
+        self.pal.surface
     }
 
     fn faint_fill(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgb(0x24, 0x24, 0x24)
-        } else {
-            Color32::from_rgb(0xF7, 0xF7, 0xF7)
-        }
+        self.pal.elevated
     }
 
     fn separator_color(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x44)
-        } else {
-            Color32::from_rgb(0xE2, 0xE2, 0xE2)
-        }
+        self.pal.border
     }
 
     fn card_border(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x44)
-        } else {
-            Color32::from_rgb(0xE2, 0xE2, 0xE2)
-        }
+        self.pal.border
     }
 
     fn section_title_color(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgb(0xC4, 0xB5, 0xFD)
-        } else {
-            Color32::from_rgb(0x7C, 0x63, 0xC9)
-        }
+        self.pal.accent_text
     }
 
     fn delete_color(&self) -> Color32 {
-        if self.dark {
-            Color32::from_rgb(0xF8, 0x71, 0x71)
-        } else {
-            Color32::from_rgb(0xDC, 0x26, 0x26)
-        }
+        self.pal.danger
     }
 
     fn status_color(&self) -> Color32 {
         match self.status_kind {
-            StatusKind::Success => {
-                if self.dark {
-                    Color32::from_rgb(0x4A, 0xDE, 0x80)
-                } else {
-                    Color32::from_rgb(0x15, 0x80, 0x3D)
-                }
-            }
+            StatusKind::Success => self.pal.success,
             StatusKind::Error => self.delete_color(),
             StatusKind::None => Color32::TRANSPARENT,
         }
@@ -288,15 +269,11 @@ impl SettingsApp {
             });
             form_row(ui, t("Str_ApiKey"), |ui| {
                 egui::TextEdit::singleline(&mut self.api_key_input)
+                    .password(true)
                     .desired_width(f32::INFINITY)
                     .ui(ui);
                 if self.key_configured {
-                    let color = if self.dark {
-                        Color32::from_rgb(0x4A, 0xDE, 0x80)
-                    } else {
-                        Color32::from_rgb(0x15, 0x80, 0x3D)
-                    };
-                    ui.label(RichText::new("\u{E73E} set").size(12.0).color(color));
+                    ui.label(RichText::new("\u{E73E} set").size(12.0).color(self.pal.success));
                 }
             });
         });
@@ -307,31 +284,35 @@ impl SettingsApp {
         let t = |key: &str| i18n::text(&locale, key);
         section(ui, t("Str_Appearance"), self.card_fill(), self.card_border(), self.section_title_color(), |ui| {
             form_row(ui, t("Str_Theme"), |ui| {
-                let current = match self.settings.theme {
-                    Theme::Dark => t("Str_ThemeDark"),
-                    Theme::Light => t("Str_ThemeLight"),
-                    Theme::System => t("Str_ThemeSystem"),
-                };
-                egui::ComboBox::from_id_salt("theme")
-                    .width(f32::INFINITY)
-                    .selected_text(current)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.settings.theme, Theme::Dark, t("Str_ThemeDark"));
-                        ui.selectable_value(
-                            &mut self.settings.theme,
-                            Theme::Light,
-                            t("Str_ThemeLight"),
-                        );
-                        ui.selectable_value(
-                            &mut self.settings.theme,
-                            Theme::System,
-                            t("Str_ThemeSystem"),
-                        );
-                    });
+                ui.horizontal(|ui| {
+                    let options = [
+                        (Theme::Dark, "Str_ThemeDark"),
+                        (Theme::Light, "Str_ThemeLight"),
+                        (Theme::System, "Str_ThemeSystem"),
+                    ];
+                    for (value, key) in options {
+                        let selected = self.settings.theme == value;
+                        let label = RichText::new(t(key)).size(12.0);
+                        let label = if selected {
+                            label.strong().color(ACCENT_TEXT)
+                        } else {
+                            label.weak()
+                        };
+                        let button = egui::Button::new(label).corner_radius(CornerRadius::same(8));
+                        let button = if selected {
+                            button.fill(ACCENT)
+                        } else {
+                            button.fill(Color32::TRANSPARENT)
+                        };
+                        if ui.add(button).clicked() {
+                            self.settings.theme = value;
+                        }
+                    }
+                });
             });
             form_row(ui, t("Str_Language"), |ui| {
                 egui::ComboBox::from_id_salt("language")
-                    .width(f32::INFINITY)
+                    .width(220.0)
                     .selected_text(language_label(&self.settings.language))
                     .show_ui(ui, |ui| {
                         for code in ["en", "ko", "ja", "zh", "es", "fr", "de", "pt", "ru", "it"] {
@@ -351,10 +332,10 @@ impl SettingsApp {
         let t = |key: &str| i18n::text(&locale, key);
         section(ui, t("Str_General"), self.card_fill(), self.card_border(), self.section_title_color(), |ui| {
             form_row(ui, t("Str_RunAtStartup"), |ui| {
-                ui.checkbox(&mut self.settings.run_at_startup, "");
+                toggle(&self.pal, ui, &mut self.settings.run_at_startup, t("Str_RunAtStartup").to_string());
             });
             form_row(ui, t("Str_EnableSoundEffects"), |ui| {
-                ui.checkbox(&mut self.settings.sound_enabled, "");
+                toggle(&self.pal, ui, &mut self.settings.sound_enabled, t("Str_EnableSoundEffects").to_string());
             });
             ui.add_space(6.0);
             ui.label(
@@ -366,16 +347,16 @@ impl SettingsApp {
             );
             ui.add_space(4.0);
             form_row(ui, t("Str_TriggerDrag"), |ui| {
-                ui.checkbox(&mut self.settings.enable_drag_trigger, "");
+                toggle(&self.pal, ui, &mut self.settings.enable_drag_trigger, t("Str_TriggerDrag").to_string());
             });
             form_row(ui, t("Str_TriggerDoubleClick"), |ui| {
-                ui.checkbox(&mut self.settings.enable_double_click_trigger, "");
+                toggle(&self.pal, ui, &mut self.settings.enable_double_click_trigger, t("Str_TriggerDoubleClick").to_string());
             });
             form_row(ui, t("Str_TriggerLongPress"), |ui| {
-                ui.checkbox(&mut self.settings.enable_long_press_trigger, "");
+                toggle(&self.pal, ui, &mut self.settings.enable_long_press_trigger, t("Str_TriggerLongPress").to_string());
             });
             form_row(ui, t("Str_TriggerKeyboard"), |ui| {
-                ui.checkbox(&mut self.settings.enable_keyboard_selection_trigger, "");
+                toggle(&self.pal, ui, &mut self.settings.enable_keyboard_selection_trigger, t("Str_TriggerKeyboard").to_string());
             });
             ui.add_space(6.0);
             form_row(ui, t("Str_KeyboardShortcut"), |ui| {
@@ -443,7 +424,7 @@ impl SettingsApp {
                     });
             });
             form_row(ui, t("Str_PopupAutoClose"), |ui| {
-                ui.checkbox(&mut self.settings.popup_auto_close_enabled, "");
+                toggle(&self.pal, ui, &mut self.settings.popup_auto_close_enabled, t("Str_PopupAutoClose").to_string());
             });
             form_row(ui, t("Str_PopupAutoCloseSeconds"), |ui| {
                 let enabled = self.settings.popup_auto_close_enabled;
@@ -463,7 +444,7 @@ impl SettingsApp {
                 egui::TextEdit::singleline(&mut self.new_action_name)
                     .desired_width(220.0)
                     .ui(ui);
-                if ui.button(RichText::new(t("Str_AddAction")).strong()).clicked() {
+                if ui.add(egui::Button::new(RichText::new(t("Str_AddAction")).strong().color(ACCENT_TEXT)).fill(ACCENT)).clicked() {
                     let name = self.new_action_name.trim();
                     if name.is_empty() {
                         self.set_status(StatusKind::Error, t("Str_ButtonNameRequired"));
@@ -496,7 +477,7 @@ impl SettingsApp {
             for index in 0..self.settings.actions.len() {
                 egui::Frame::new()
                     .fill(self.faint_fill())
-                    .corner_radius(CornerRadius::same(8))
+                    .corner_radius(CornerRadius::same(10))
                     .inner_margin(egui::Margin::symmetric(10, 8))
                     .show(ui, |ui| {
                         ui.take_available_width();
@@ -536,11 +517,9 @@ impl SettingsApp {
                                     }
                                 });
                             let mut selected = action.is_selection_required();
-                            ui.checkbox(&mut selected, "Sel")
-                                .on_hover_text(t("Str_RequiresSelection"));
+                            toggle(&self.pal, ui, &mut selected, t("Str_RequiresSelection").to_string());
                             action.requires_selection = Some(selected);
-                            ui.checkbox(&mut action.clean_output, "Clean")
-                                .on_hover_text(t("Str_CleanOutputTooltip"));
+                            toggle(&self.pal, ui, &mut action.clean_output, t("Str_CleanOutputTooltip").to_string());
                             if ui.add_enabled(
                                 index > 0,
                                 egui::Button::new(mdl2("\u{E70E}")).fill(Color32::TRANSPARENT),
@@ -635,7 +614,7 @@ fn section(
 ) {
     ui.add_space(8.0);
     let outer_rect = ui.available_rect_before_wrap();
-    let inner_margin = 18.0;
+    let inner_margin = 20.0;
 
     let content_height = {
         let mut sizing_ui = ui.new_child(
@@ -653,11 +632,11 @@ fn section(
     let card_rect = egui::Rect::from_min_size(outer_rect.min, egui::vec2(outer_rect.width(), card_height));
 
     ui.allocate_rect(card_rect, Sense::hover());
-    ui.painter().rect_filled(card_rect, 12.0, fill);
+    ui.painter().rect_filled(card_rect, 14.0, fill);
     ui.painter()
         .rect_stroke(
             card_rect,
-            12.0,
+            14.0,
             egui::Stroke::new(1.0, border),
             egui::epaint::StrokeKind::Middle,
         );
@@ -687,6 +666,33 @@ fn form_row(ui: &mut egui::Ui, text: String, add: impl FnOnce(&mut egui::Ui)) {
         });
         add(ui);
     });
+}
+
+fn toggle(pal: &themes::Palette, ui: &mut egui::Ui, value: &mut bool, tooltip: String) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(34.0, 20.0), Sense::click());
+    let on = *value;
+    let hovered = resp.hovered();
+    let fill = if on {
+        ACCENT
+    } else if hovered {
+        if pal.dark {
+            Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x26)
+        } else {
+            Color32::from_rgba_unmultiplied(0x00, 0x00, 0x00, 0x1F)
+        }
+    } else if pal.dark {
+        Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x14)
+    } else {
+        Color32::from_rgba_unmultiplied(0x00, 0x00, 0x00, 0x14)
+    };
+    ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+    let knob_x = if on { rect.right() - 10.0 } else { rect.left() + 10.0 };
+    let center = egui::Pos2::new(knob_x, rect.center().y);
+    ui.painter().circle_filled(center, 8.0, Color32::WHITE);
+    if !on {
+        ui.painter().circle_stroke(center, 7.5, egui::Stroke::new(1.0, pal.border));
+    }
+    resp.on_hover_text(tooltip)
 }
 
 fn mdl2(glyph: &str) -> RichText {
@@ -837,9 +843,18 @@ impl eframe::App for SettingsApp {
             }
         }
 
+        if self.status_kind == StatusKind::Success {
+            if let Some(started) = self.status_time {
+                if started.elapsed() > std::time::Duration::from_secs(4) {
+                    self.set_status(StatusKind::None, String::new());
+                }
+            }
+        }
+
         if self.settings.theme != self.applied_theme {
             self.applied_theme = self.settings.theme;
-            self.dark = themes::resolved(self.settings.theme) == Theme::Dark;
+            self.pal = themes::Palette::for_theme(self.settings.theme);
+            self.dark = self.pal.dark;
             ctx.set_visuals(build_visuals(self.settings.theme));
         }
 
@@ -881,6 +896,7 @@ impl eframe::App for SettingsApp {
             ui.add_space(8.0);
         });
 
+        root_ui.painter().rect_filled(footer_rect, 0.0, self.pal.surface);
         root_ui.painter().line_segment(
             [footer_rect.left_top(), footer_rect.right_top()],
             egui::Stroke::new(1.0, self.separator_color()),

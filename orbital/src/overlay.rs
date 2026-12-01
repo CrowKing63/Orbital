@@ -22,13 +22,13 @@ const PILL_H: f32 = 48.0;
 const PILL_RADIUS: u8 = 22;
 
 const PILL_BG: Color32 = Color32::from_rgba_premultiplied(0x30, 0x30, 0x30, 0xD9);
-const PILL_BORDER: Color32 = Color32::from_rgba_unmultiplied_const(0xC4, 0xB5, 0xFD, 0xE0);
-const GLOW: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x73);
+const PILL_BORDER: Color32 = Color32::from_rgba_unmultiplied_const(0xC4, 0xB5, 0xFD, 0x99);
+const GLOW: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x59);
 const BTN_FG: Color32 = Color32::from_rgb(0xEF, 0xEF, 0xEF);
 const BTN_HOVER_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x30);
 const BTN_PRESSED_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x40);
 const BTN_HOVER_FG: Color32 = Color32::from_rgb(0xE9, 0xD5, 0xFF);
-const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x44);
+const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x66);
 
 mod win32_dwm {
     use std::os::raw::c_void;
@@ -238,7 +238,7 @@ impl eframe::App for OverlayApp {
         root_ui.painter().rect_stroke(
             inset,
             CornerRadius::same(PILL_RADIUS),
-            Stroke::new(2.5, PILL_BORDER),
+            Stroke::new(1.5, PILL_BORDER),
             egui::StrokeKind::Inside,
         );
 
@@ -279,7 +279,7 @@ impl eframe::App for OverlayApp {
                 x += gap;
                 root_ui.painter().vline(
                     gap_start + gap * 0.5,
-                    (content_y - 9.0)..=(content_y + 9.0),
+                    (content_y - 7.0)..=(content_y + 7.0),
                     Stroke::new(1.0, DIVIDER),
                 );
             }
