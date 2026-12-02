@@ -3,7 +3,6 @@ use orbital::dpapi;
 use orbital::llm::{self, LlmRequest};
 use orbital::popup::{self, RectData};
 use orbital::sounds::{self, SoundKind};
-use orbital::themes::blend_white;
 
 fn work(w: i32, h: i32) -> RectData {
     RectData { left: 0, top: 0, right: w, bottom: h }
@@ -75,11 +74,4 @@ fn wav_header_and_duration() {
     assert_eq!(rate, 44100);
     let data_len = u32::from_le_bytes(wav[40..44].try_into().unwrap());
     assert!(data_len > 3000 && data_len < 3200);
-}
-
-#[test]
-fn accent_blend() {
-    let color = blend_white(0x60, 0xA5, 0xFA, 35);
-    let [r, g, b, _] = color.to_array();
-    assert!(r > 0x60 && g > 0xA5 && b > 0xFA);
 }

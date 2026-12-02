@@ -230,6 +230,7 @@ pub fn export_actions(settings: &AppSettings) -> String {
 
 pub fn apply_startup(enable: bool) -> Result<(), String> {
     use windows::core::w;
+    use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, WIN32_ERROR};
     use windows::Win32::System::Registry::{
         RegCreateKeyExW, RegDeleteValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_WRITE,
         REG_VALUE_TYPE,
@@ -261,7 +262,12 @@ pub fn apply_startup(enable: bool) -> Result<(), String> {
         let data = unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const u8, bytes.len() * 2) };
         unsafe { RegSetValueExW(key, w!("Orbital"), None, REG_VALUE_TYPE(1), Some(data)) }
     } else {
-        unsafe { RegDeleteValueW(key, w!("Orbital")) }
+        let code = unsafe { RegDeleteValueW(key, w!("Orbital")) };
+        if code == ERROR_FILE_NOT_FOUND {
+            WIN32_ERROR(0)
+        } else {
+            code
+        }
     };
     let _ = unsafe { windows::Win32::System::Registry::RegCloseKey(key) };
     result.ok().map_err(|e| e.to_string())
