@@ -37,6 +37,12 @@ const CONTENT_PAD: f32 = 20.0;
 const LABEL_COL_W: f32 = 150.0;
 
 
+const SIDEBAR_W: f32 = 180.0;
+
+
+const SIDE_GAP: f32 = 16.0;
+
+
 
 
 
@@ -250,6 +256,9 @@ struct SettingsApp {
     pal: themes::Palette,
 
 
+    active_section: usize,
+
+
 }
 
 
@@ -308,6 +317,9 @@ impl SettingsApp {
 
 
             pal,
+
+
+            active_section: 0,
 
 
         }
@@ -776,6 +788,83 @@ impl SettingsApp {
 
 
 
+
+
+    fn section_titles(&self) -> Vec<String> {
+
+
+        let locale = self.settings.language.clone();
+
+
+        vec![
+            i18n::text(&locale, "Str_ApiSettings"),
+            i18n::text(&locale, "Str_Appearance"),
+            i18n::text(&locale, "Str_General"),
+            i18n::text(&locale, "Str_ResultPopup"),
+            i18n::text(&locale, "Str_Actions"),
+        ]
+
+
+    }
+
+
+    fn draw_sidebar(&mut self, ui: &mut egui::Ui) {
+
+
+        let pal = self.pal;
+
+
+        let titles = self.section_titles();
+
+
+        for (index, title) in titles.iter().enumerate() {
+
+
+            let active = index == self.active_section;
+
+
+            let item_h = 36.0;
+
+
+            let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), item_h), Sense::click());
+
+
+            let hovered = resp.hovered();
+
+
+            if active || hovered {
+                ui.painter().rect_filled(rect, CornerRadius::same(8), pal.button);
+            }
+
+
+            if active {
+                let bar_rect = egui::Rect::from_min_size(
+                    rect.min + egui::vec2(0.0, 7.0),
+                    egui::vec2(3.0, item_h - 14.0),
+                );
+                ui.painter().rect_filled(bar_rect, CornerRadius::same(2), pal.accent);
+            }
+
+
+            let text_color = if active || hovered { pal.text } else { pal.text_secondary };
+
+
+            let galley = ui.painter().layout_no_wrap(title.clone(), FontId::new(13.0, FontFamily::Proportional), text_color);
+
+
+            ui.painter().galley(egui::pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0), galley, pal.window_bg);
+
+
+            if resp.clicked() {
+                self.active_section = index;
+            }
+
+
+            ui.add_space(4.0);
+        }
+
+
+    }
 
 
     fn draw_api(&mut self, ui: &mut egui::Ui) {
@@ -2803,13 +2892,28 @@ impl eframe::App for SettingsApp {
         );
 
 
-        let content_rect = egui::Rect::from_min_size(
+        let middle_h = rect.height() - HEADER_H - FOOTER_H;
+
+
+        let sidebar_rect = egui::Rect::from_min_size(
 
 
             rect.min + egui::vec2(CONTENT_PAD, HEADER_H),
 
 
-            egui::vec2(w - CONTENT_PAD * 2.0, rect.height() - HEADER_H - FOOTER_H),
+            egui::vec2(SIDEBAR_W, middle_h),
+
+
+        );
+
+
+        let content_rect = egui::Rect::from_min_max(
+
+
+            egui::pos2(CONTENT_PAD + SIDEBAR_W + SIDE_GAP, HEADER_H),
+
+
+            rect.max - egui::vec2(CONTENT_PAD, FOOTER_H),
 
 
         );
@@ -2854,6 +2958,27 @@ impl eframe::App for SettingsApp {
 
 
 
+        let mut sidebar_ui = root_ui.new_child(
+
+
+            UiBuilder::new()
+
+
+                .max_rect(sidebar_rect)
+
+
+                .layout(Layout::top_down(Align::Min)),
+
+
+        );
+
+
+        self.draw_sidebar(&mut sidebar_ui);
+
+
+        let active = self.active_section;
+
+
         let mut content_ui = root_ui.new_child(UiBuilder::new().max_rect(content_rect));
 
 
@@ -2863,25 +2988,19 @@ impl eframe::App for SettingsApp {
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
 
 
-            .id_salt("settings_scroll")
+            .id_salt(format!("settings_scroll_{}", active))
 
 
             .show(&mut content_ui, |ui| {
 
 
-                self.draw_api(ui);
-
-
-                self.draw_appearance(ui);
-
-
-                self.draw_behavior(ui);
-
-
-                self.draw_popup(ui);
-
-
-                self.draw_actions(ui);
+                match active {
+                    0 => self.draw_api(ui),
+                    1 => self.draw_appearance(ui),
+                    2 => self.draw_behavior(ui),
+                    3 => self.draw_popup(ui),
+                    _ => self.draw_actions(ui),
+                }
 
 
                 ui.add_space(10.0);
