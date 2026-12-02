@@ -93,8 +93,8 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             encrypted_api_key: String::new(),
-            api_base_url: "https://api.openai.com/v1".into(),
-            model_name: "gpt-4o-mini".into(),
+            api_base_url: "https://openrouter.ai/api/v1".into(),
+            model_name: "nvidia/nemotron-3.5-lightning:free".into(),
             run_at_startup: false,
             theme: Theme::Dark,
             language: "en".into(),

@@ -54,7 +54,8 @@ fn settings_normalization_and_defaults() {
     config::normalize(&mut settings);
     assert_eq!(settings.popup_auto_close_seconds, 20);
     assert_eq!(settings.actions.len(), 8);
-    assert_eq!(settings.api_base_url, "https://api.openai.com/v1");
+    assert_eq!(settings.api_base_url, "https://openrouter.ai/api/v1");
+    assert_eq!(settings.model_name, "nvidia/nemotron-3.5-lightning:free");
 }
 
 #[test]
