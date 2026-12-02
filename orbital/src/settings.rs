@@ -43,8 +43,8 @@ pub fn run() -> i32 {
         centered: true,
         viewport: ViewportBuilder::default()
             .with_title("Orbital Settings")
-            .with_inner_size(egui::vec2(700.0, 860.0))
-            .with_min_inner_size(egui::vec2(560.0, 620.0)),
+            .with_inner_size(egui::vec2(700.0 + SIDEBAR_W, 560.0))
+            .with_min_inner_size(egui::vec2(560.0, 560.0)),
         ..Default::default()
     };
     let exit_code = std::sync::Arc::new(std::sync::Mutex::new(0i32));
@@ -1373,7 +1373,7 @@ impl eframe::App for SettingsApp {
         let active = self.active_section;
         let mut content_ui = root_ui.new_child(UiBuilder::new().max_rect(content_rect));
         egui::ScrollArea::vertical()
-            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
             .id_salt(format!("settings_scroll_{}", active))
             .show(&mut content_ui, |ui| {
                 match active {
