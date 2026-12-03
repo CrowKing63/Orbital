@@ -616,7 +616,7 @@ fn spawn_overlay(
     }
 }
 
-fn spawn_child(mode: &str, args: &[&std::path::Path]) -> Option<Child> {
+fn spawn_child(mode: &str, args: &[String]) -> Option<Child> {
     let exe = std::env::current_exe().ok()?;
     let mut command = Command::new(exe);
     command.arg(mode);
@@ -773,10 +773,21 @@ fn apply_llm_result(
             };
             if let Ok(json) = serde_json::to_string(&state) {
                 if std::fs::write(popup_path, json).is_ok() {
-                    *popup_child = spawn_child("--popup", &[popup_path]);
+                    let child = spawn_child(
+                        "--popup",
+                        &[String::from("--state"), popup_path.to_string_lossy().into_owned()],
+                    );
+                    match child {
+                        Some(c) => {
+                            *popup_child = Some(c);
+                            trace::log("LLM popup opened");
+                        }
+                        None => trace::log("LLM popup spawn failed"),
+                    }
+                } else {
+                    trace::log("LLM popup state write failed");
                 }
             }
-            trace::log("LLM popup opened");
         }
     }
 }

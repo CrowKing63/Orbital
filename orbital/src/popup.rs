@@ -1,7 +1,25 @@
-use egui::{Color32, CornerRadius, FontId, Key, Pos2, Rect, Stroke, ViewportBuilder, Vec2};
+use egui::{Color32, CornerRadius, FontId, Galley, Key, Pos2, Rect, Sense, Shadow, Stroke, ViewportBuilder, Vec2};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 use crate::config::PopupPlacementMode;
+
+const CARD_RADIUS: u8 = 22;
+const TITLE_H: f32 = 44.0;
+const BODY_GAP: f32 = 8.0;
+const FOOTER_H: f32 = 58.0;
+const PAD: f32 = 16.0;
+
+const CARD_BG: Color32 = Color32::from_rgba_premultiplied(0x30, 0x30, 0x30, 0xD9);
+const CARD_BORDER: Color32 = Color32::from_rgba_unmultiplied_const(0xC4, 0xB5, 0xFD, 0x99);
+const GLOW: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x59);
+const TITLE_FG: Color32 = Color32::from_rgb(0xC4, 0xB5, 0xFD);
+const BODY_FG: Color32 = Color32::from_rgb(0xF3, 0xF3, 0xF3);
+const BTN_FG: Color32 = Color32::from_rgb(0xEF, 0xEF, 0xEF);
+const BTN_HOVER_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x30);
+const BTN_PRESSED_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x40);
+const BTN_HOVER_FG: Color32 = Color32::from_rgb(0xE9, 0xD5, 0xFF);
+const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x66);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct RectData {
@@ -133,9 +151,13 @@ pub fn run(state: PopupState) {
     let _ = eframe::run_native(
         "orbital-popup",
         options,
-        Box::new(move |cc: &eframe::CreationContext<'_>| {
-            let _ = cc;
-            Ok(Box::new(PopupApp::new(state)) as Box<dyn eframe::App>)
+        Box::new(move |_cc: &eframe::CreationContext<'_>| {
+            Ok(Box::new(PopupApp {
+                state,
+                started: std::time::Instant::now(),
+                galley: None,
+                sized: false,
+            }) as Box<dyn eframe::App>)
         }),
     );
 }
@@ -143,21 +165,8 @@ pub fn run(state: PopupState) {
 struct PopupApp {
     state: PopupState,
     started: std::time::Instant,
-    closed: bool,
-}
-
-impl PopupApp {
-    fn new(state: PopupState) -> Self {
-        Self {
-            state,
-            started: std::time::Instant::now(),
-            closed: false,
-        }
-    }
-
-    fn close(root_ui: &mut egui::Ui) {
-        root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-    }
+    galley: Option<Arc<Galley>>,
+    sized: bool,
 }
 
 impl eframe::App for PopupApp {
@@ -166,61 +175,190 @@ impl eframe::App for PopupApp {
     }
 
     fn ui(&mut self, root_ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if self.closed {
-            return;
-        }
         if let Some(seconds) = self.state.auto_close_seconds {
             if self.started.elapsed() >= std::time::Duration::from_secs(seconds.max(1) as u64) {
-                self.closed = true;
-                Self::close(root_ui);
-                return;
+                std::process::exit(0);
             }
         }
         if root_ui.input(|input| input.key_pressed(Key::Escape)) {
-            self.closed = true;
-            Self::close(root_ui);
-            return;
+            std::process::exit(0);
         }
-        let rect = root_ui.ctx().viewport_rect();
-        root_ui.painter().rect_filled(
-            rect,
-            CornerRadius::same(12),
-            Color32::from_rgba_premultiplied(0x20, 0x20, 0x20, 0xF2),
+
+        let s = root_ui.ctx().pixels_per_point();
+        let mut rect = root_ui.ctx().viewport_rect();
+        if rect.width() > 5000.0 || rect.height() < 100.0 {
+            rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(self.state.width, self.state.height));
+        }
+        let w = rect.width();
+        let h = rect.height();
+        let avail_w = w - PAD * 2.0;
+
+        if self.galley.is_none() {
+            let g = root_ui.painter().layout(
+                self.state.text.clone(),
+                FontId::proportional(14.0),
+                Color32::WHITE,
+                avail_w,
+            );
+            self.galley = Some(g);
+        }
+        if !self.sized {
+            let body_h = self.galley.as_ref().unwrap().rect.size().y;
+            let needed = TITLE_H + BODY_GAP + body_h + FOOTER_H;
+            let elapsed_ms = self.started.elapsed().as_millis();
+            if elapsed_ms >= 100 {
+                if needed > h {
+                    let max_fit = (work_area().bottom as f32 - self.state.y as f32) / s;
+                    let new_h = needed.min(max_fit).min(560.0);
+                    root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, new_h)));
+                }
+                if needed <= h || elapsed_ms >= 1000 {
+                    self.sized = true;
+                }
+            }
+        }
+
+        root_ui.painter().add(
+            Shadow {
+                offset: [0, 0],
+                blur: 18,
+                spread: 0,
+                color: GLOW,
+            }
+            .as_shape(rect, CornerRadius::same(CARD_RADIUS)),
         );
+        root_ui
+            .painter()
+            .rect_filled(rect, CornerRadius::same(CARD_RADIUS), CARD_BG);
+        let inset = rect.shrink(2.0);
         root_ui.painter().rect_stroke(
-            rect.shrink(1.0),
-            CornerRadius::same(12),
-            Stroke::new(1.5, Color32::from_rgb(0xC4, 0xB5, 0xFD)),
+            inset,
+            CornerRadius::same(CARD_RADIUS),
+            Stroke::new(1.5, CARD_BORDER),
             egui::StrokeKind::Inside,
         );
+
         root_ui.painter().text(
-            Pos2::new(rect.min.x + 16.0, rect.min.y + 14.0),
+            Pos2::new(PAD, 14.0),
             egui::Align2::LEFT_TOP,
             "Result",
             FontId::proportional(13.0),
-            Color32::from_rgb(0xC4, 0xB5, 0xFD),
+            TITLE_FG,
         );
-        root_ui.painter().text(
-            Pos2::new(rect.min.x + 16.0, rect.min.y + 38.0),
-            egui::Align2::LEFT_TOP,
-            &self.state.text,
-            FontId::proportional(14.0),
-            Color32::from_rgb(0xF3, 0xF3, 0xF3),
+
+        let body_rect = Rect::from_min_size(
+            Pos2::new(PAD, TITLE_H),
+            Vec2::new(avail_w, (h - TITLE_H - BODY_GAP - FOOTER_H).max(20.0)),
         );
-        root_ui.scope_builder(
-            egui::UiBuilder::new().max_rect(Rect::from_min_size(
-                Pos2::new(rect.max.x - 116.0, rect.max.y - 38.0),
-                Vec2::new(100.0, 28.0),
-            )),
-            |ui| {
-                if ui.button("Copy").clicked() {
-                    crate::clipboard::copy_to_clipboard(&self.state.text);
-                }
-                if ui.button("Close").clicked() {
-                    self.closed = true;
-                    Self::close(ui);
-                }
-            },
+        root_ui.scope_builder(egui::UiBuilder::new().max_rect(body_rect), |ui| {
+            if let Some(galley) = self.galley.clone() {
+                ui.painter().galley(ui.max_rect().min, galley, BODY_FG);
+            }
+        });
+
+        let copy_galley = root_ui
+            .painter()
+            .layout_no_wrap("Copy".to_string(), FontId::proportional(11.0), BTN_FG);
+        let close_galley = root_ui
+            .painter()
+            .layout_no_wrap("Close".to_string(), FontId::proportional(11.0), BTN_FG);
+        let btn_pad = 20.0;
+        let w_copy = copy_galley.size().x + btn_pad;
+        let w_close = close_galley.size().x + btn_pad;
+        let btn_gap = 10.0;
+        let total = w_copy + btn_gap + w_close;
+        let btn_h = 36.0;
+        let footer_cy = h - FOOTER_H / 2.0;
+        let x_copy = rect.max.x - PAD - total;
+
+        if footer_cy > TITLE_H {
+            root_ui.painter().vline(
+                x_copy + w_copy + btn_gap * 0.5,
+                (footer_cy - 7.0)..=(footer_cy + 7.0),
+                Stroke::new(1.0, DIVIDER),
+            );
+        }
+
+        let copy_rect = Rect::from_center_size(Pos2::new(x_copy + w_copy * 0.5, footer_cy), Vec2::new(w_copy, btn_h));
+        if draw_footer_button(root_ui, copy_rect, &copy_galley) {
+            crate::clipboard::copy_to_clipboard(&self.state.text);
+        }
+        let close_rect = Rect::from_center_size(
+            Pos2::new(x_copy + w_copy + btn_gap + w_close * 0.5, footer_cy),
+            Vec2::new(w_close, btn_h),
         );
+        if draw_footer_button(root_ui, close_rect, &close_galley) {
+            std::process::exit(0);
+        }
+
+        root_ui.ctx().request_repaint();
     }
+}
+
+fn draw_footer_button(root_ui: &mut egui::Ui, btn_rect: Rect, galley: &Arc<Galley>) -> bool {
+    let clicked = root_ui
+        .scope_builder(egui::UiBuilder::new().max_rect(btn_rect), |ui| {
+            let (_rect, resp) = ui.allocate_exact_size(btn_rect.size(), Sense::click());
+            resp.clicked()
+        })
+        .inner;
+    let hovered = root_ui.input(|input| {
+        input
+            .pointer
+            .interact_pos()
+            .map(|p| btn_rect.contains(p))
+            .unwrap_or(false)
+    });
+    let pressed = hovered
+        && root_ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary));
+    let fill = if pressed {
+        BTN_PRESSED_BG
+    } else if hovered {
+        BTN_HOVER_BG
+    } else {
+        Color32::TRANSPARENT
+    };
+    root_ui
+        .painter()
+        .rect_filled(btn_rect, CornerRadius::same(16), fill);
+    let text_color = if hovered { BTN_HOVER_FG } else { BTN_FG };
+    let pos = Pos2::new(
+        btn_rect.center().x - galley.size().x * 0.5,
+        btn_rect.center().y - galley.size().y * 0.5,
+    );
+    root_ui.painter().galley(pos, galley.clone(), text_color);
+    clicked
+}
+
+fn resize_window_height(hwnd: usize, height_physical: f32) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, SetWindowPos, SET_WINDOW_POS_FLAGS};
+
+    if hwnd == 0 {
+        return;
+    }
+    let hwnd = HWND(hwnd as *mut core::ffi::c_void);
+    let mut rect = windows::Win32::Foundation::RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() {
+        return;
+    }
+    let _ = unsafe {
+        SetWindowPos(
+            hwnd,
+            Default::default(),
+            rect.left,
+            rect.top,
+            rect.right - rect.left,
+            height_physical as i32,
+            SET_WINDOW_POS_FLAGS(0x0001 | 0x0008),
+        )
+    };
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let mut after = windows::Win32::Foundation::RECT::default();
+    let _ = unsafe { GetWindowRect(hwnd, &mut after) };
+    crate::trace::log(&format!(
+        "POPUP-DBG AFTER set_h={:.0} rect=({},{},{},{}) dpi={}",
+        height_physical, after.left, after.top, after.right - after.left, after.bottom - after.top,
+        unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) },
+    ));
 }
