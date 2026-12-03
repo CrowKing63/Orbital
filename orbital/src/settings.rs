@@ -1443,7 +1443,7 @@ impl eframe::App for SettingsApp {
         );
         let content_rect = egui::Rect::from_min_max(
             egui::pos2(CONTENT_PAD + SIDEBAR_W + SIDE_GAP, HEADER_H),
-            rect.max - egui::vec2(CONTENT_PAD, FOOTER_H),
+            rect.max - egui::vec2(0.0, FOOTER_H),
         );
         root_ui.painter().rect_filled(title_rect, 0.0, self.pal.bar);
         root_ui.painter().line_segment(
@@ -1470,6 +1470,12 @@ impl eframe::App for SettingsApp {
         egui::ScrollArea::vertical()
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
             .id_salt(format!("settings_scroll_{}", active))
+            .content_margin(egui::Margin {
+                left: 0,
+                right: CONTENT_PAD as i8,
+                top: 0,
+                bottom: 0,
+            })
             .show(&mut content_ui, |ui| {
                 match active {
                     0 => self.draw_api(ui),
