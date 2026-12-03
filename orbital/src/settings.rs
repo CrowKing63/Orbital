@@ -358,7 +358,35 @@ impl SettingsApp {
         let locale = self.settings.language.clone();
         let t = |key: &str| i18n::text(&locale, key);
         let pal = self.pal;
+        let preset_idx = config::API_PRESETS.iter().position(|(_, url)| {
+            self.settings.api_base_url.trim_end_matches('/') == *url
+        });
         section_card(ui, &pal, t("Str_ApiSettings"), |ui| {
+            form_row(ui, &pal, t("Str_Provider"), |ui| {
+                egui::ComboBox::from_id_salt("api_base_url")
+                    .width(ui.available_width())
+                    .height(420.0)
+                    .selected_text(preset_idx.map_or_else(
+                        || t("Str_ProviderCustom").to_string(),
+                        |i| config::API_PRESETS[i].0.to_string(),
+                    ))
+                    .show_ui(ui, |ui| {
+                        for (name, url) in config::API_PRESETS.iter() {
+                            ui.selectable_value(
+                                &mut self.settings.api_base_url,
+                                (*url).to_string(),
+                                name.to_string(),
+                            );
+                        }
+                        let custom_resp = ui.selectable_label(
+                            preset_idx.is_none(),
+                            t("Str_ProviderCustom"),
+                        );
+                        if custom_resp.clicked() && preset_idx.is_some() {
+                            self.settings.api_base_url.clear();
+                        }
+                    });
+            });
             form_row(ui, &pal, t("Str_ApiBaseUrl"), |ui| {
                 TextEdit::singleline(&mut self.settings.api_base_url)
                     .font(FontId::new(12.0, FontFamily::Monospace))

@@ -124,6 +124,19 @@ impl ActionProfile {
     }
 }
 
+pub const API_PRESETS: [(&str, &str); 10] = [
+    ("OpenRouter", "https://openrouter.ai/api/v1"),
+    ("OpenAI", "https://api.openai.com/v1"),
+    ("Groq", "https://api.groq.com/openai/v1"),
+    ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+    ("DeepSeek", "https://api.deepseek.com/v1"),
+    ("Mistral", "https://api.mistral.ai/v1"),
+    ("Ollama (local)", "http://localhost:11434/v1"),
+    ("LM Studio (local)", "http://localhost:1234/v1"),
+    ("llama.cpp (local)", "http://localhost:8080/v1"),
+    ("vLLM (local)", "http://localhost:8000/v1"),
+];
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct AppSettings {
