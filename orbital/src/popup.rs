@@ -21,6 +21,64 @@ const BTN_PRESSED_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xF
 const BTN_HOVER_FG: Color32 = Color32::from_rgb(0xE9, 0xD5, 0xFF);
 const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x66);
 
+mod win32_dwm {
+    use std::os::raw::c_void;
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        pub fn DwmExtendFrameIntoClientArea(
+            hwnd: *mut c_void,
+            margins: *const DwmMargins,
+        ) -> i32;
+        pub fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            attr: u32,
+            data: *const c_void,
+            size: u32,
+        ) -> i32;
+    }
+
+    pub const DWMWA_BORDER_COLOR: u32 = 34;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct DwmMargins {
+        pub cx_left_window: i32,
+        pub cy_top_window: i32,
+        pub cx_right_window: i32,
+        pub cy_bottom_window: i32,
+    }
+
+    pub const NO_SHADOW: DwmMargins = DwmMargins {
+        cx_left_window: -1,
+        cy_top_window: -1,
+        cx_right_window: -1,
+        cy_bottom_window: -1,
+    };
+
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn SetWindowLongPtrW(hwnd: *mut c_void, index: i32, new_style: isize) -> isize;
+        pub fn GetWindowLongPtrW(hwnd: *mut c_void, index: i32) -> isize;
+        pub fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> isize;
+        pub fn SetWindowRgn(hwnd: *mut c_void, hrgn: isize, bredraw: i32) -> i32;
+        pub fn GetDpiForWindow(hwnd: *mut c_void) -> u32;
+        pub fn GetClientRect(hwnd: *mut c_void, rect: *mut RECT) -> i32;
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct RECT {
+        pub left: i32,
+        pub top: i32,
+        pub right: i32,
+        pub bottom: i32,
+    }
+
+    pub const GWL_EXSTYLE: i32 = -20;
+    pub const WS_EX_TOOLWINDOW: u32 = 0x0000_0080;
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct RectData {
     pub left: i32,
@@ -148,16 +206,20 @@ pub fn run(state: PopupState) {
         viewport: vb,
         ..Default::default()
     };
+    let app = PopupApp {
+        state,
+        started: std::time::Instant::now(),
+        galley: None,
+        sized: false,
+        hwnd: 0,
+    };
     let _ = eframe::run_native(
         "orbital-popup",
         options,
-        Box::new(move |_cc: &eframe::CreationContext<'_>| {
-            Ok(Box::new(PopupApp {
-                state,
-                started: std::time::Instant::now(),
-                galley: None,
-                sized: false,
-            }) as Box<dyn eframe::App>)
+        Box::new(move |cc: &eframe::CreationContext<'_>| {
+            let mut app = app;
+            app.attach(cc);
+            Ok(Box::new(app) as Box<dyn eframe::App>)
         }),
     );
 }
@@ -167,6 +229,57 @@ struct PopupApp {
     started: std::time::Instant,
     galley: Option<Arc<Galley>>,
     sized: bool,
+    hwnd: usize,
+}
+
+impl PopupApp {
+    fn attach(&mut self, cc: &eframe::CreationContext<'_>) {
+        #[cfg(target_os = "windows")]
+        if let Some(window) = cc.winit_window() {
+            use winit::platform::windows::WindowExtWindows as _;
+            window.set_undecorated_shadow(false);
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(handle) = cc.window_handle() {
+                if let RawWindowHandle::Win32(w) = handle.as_raw() {
+                    self.hwnd = w.hwnd.get() as usize;
+                }
+            }
+        }
+    }
+
+    fn configure_window(&self) {
+        let hwnd = self.hwnd as *mut std::os::raw::c_void;
+        if hwnd.is_null() {
+            return;
+        }
+        unsafe {
+            let _ = win32_dwm::DwmExtendFrameIntoClientArea(hwnd, &win32_dwm::NO_SHADOW);
+            let border_none: u32 = 0xFFFF_FFFE;
+            let _ = win32_dwm::DwmSetWindowAttribute(
+                hwnd,
+                win32_dwm::DWMWA_BORDER_COLOR,
+                &border_none as *const _ as *const std::os::raw::c_void,
+                4,
+            );
+            let want = win32_dwm::GetWindowLongPtrW(hwnd, win32_dwm::GWL_EXSTYLE) as u32
+                | win32_dwm::WS_EX_TOOLWINDOW;
+            let _ = win32_dwm::SetWindowLongPtrW(hwnd, win32_dwm::GWL_EXSTYLE, want as isize);
+            let mut rc = win32_dwm::RECT::default();
+            if win32_dwm::GetClientRect(hwnd, &mut rc) != 0 {
+                let w = rc.right - rc.left;
+                let h = rc.bottom - rc.top;
+                let dpi = win32_dwm::GetDpiForWindow(hwnd) as f32 / 96.0;
+                let r = (CARD_RADIUS as f32 * 2.0 * dpi).round() as i32;
+                let region = win32_dwm::CreateRoundRectRgn(0, 0, w, h, r, r);
+                if region != 0 {
+                    let _ = win32_dwm::SetWindowRgn(hwnd, region, 1);
+                }
+            }
+        }
+    }
 }
 
 impl eframe::App for PopupApp {
@@ -175,6 +288,7 @@ impl eframe::App for PopupApp {
     }
 
     fn ui(&mut self, root_ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.configure_window();
         if let Some(seconds) = self.state.auto_close_seconds {
             if self.started.elapsed() >= std::time::Duration::from_secs(seconds.max(1) as u64) {
                 std::process::exit(0);
@@ -207,10 +321,19 @@ impl eframe::App for PopupApp {
             let needed = TITLE_H + BODY_GAP + body_h + FOOTER_H;
             let elapsed_ms = self.started.elapsed().as_millis();
             if elapsed_ms >= 100 {
-                if needed > h {
-                    let max_fit = (work_area().bottom as f32 - self.state.y as f32) / s;
-                    let new_h = needed.min(max_fit).min(560.0);
-                    root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, new_h)));
+                let avail_bottom = work_area().bottom as f32 / s;
+                let new_h = needed.min((avail_bottom - self.state.y as f32).max(60.0)).min(560.0);
+                if new_h > h {
+                    let mut top = self.state.y as f32;
+                    if top + new_h > avail_bottom - 8.0 {
+                        top = (avail_bottom - 8.0 - new_h).max(4.0);
+                        root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::OuterPosition(
+                            Pos2::new(self.state.x as f32, top),
+                        ));
+                    }
+                    root_ui
+                        .ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, new_h)));
                 }
                 if needed <= h || elapsed_ms >= 1000 {
                     self.sized = true;
@@ -250,8 +373,17 @@ impl eframe::App for PopupApp {
             Pos2::new(PAD, TITLE_H),
             Vec2::new(avail_w, (h - TITLE_H - BODY_GAP - FOOTER_H).max(20.0)),
         );
+        let body_h_now = self.galley.as_ref().map(|g| g.rect.size().y).unwrap_or(0.0);
         root_ui.scope_builder(egui::UiBuilder::new().max_rect(body_rect), |ui| {
-            if let Some(galley) = self.galley.clone() {
+            if body_h_now > ui.available_height() {
+                egui::ScrollArea::vertical()
+                    .id_salt("popup_body")
+                    .show(ui, |ui| {
+                        if let Some(galley) = self.galley.clone() {
+                            ui.painter().galley(ui.cursor().min, galley, BODY_FG);
+                        }
+                    });
+            } else if let Some(galley) = self.galley.clone() {
                 ui.painter().galley(ui.max_rect().min, galley, BODY_FG);
             }
         });
@@ -328,37 +460,4 @@ fn draw_footer_button(root_ui: &mut egui::Ui, btn_rect: Rect, galley: &Arc<Galle
     );
     root_ui.painter().galley(pos, galley.clone(), text_color);
     clicked
-}
-
-fn resize_window_height(hwnd: usize, height_physical: f32) {
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, SetWindowPos, SET_WINDOW_POS_FLAGS};
-
-    if hwnd == 0 {
-        return;
-    }
-    let hwnd = HWND(hwnd as *mut core::ffi::c_void);
-    let mut rect = windows::Win32::Foundation::RECT::default();
-    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() {
-        return;
-    }
-    let _ = unsafe {
-        SetWindowPos(
-            hwnd,
-            Default::default(),
-            rect.left,
-            rect.top,
-            rect.right - rect.left,
-            height_physical as i32,
-            SET_WINDOW_POS_FLAGS(0x0001 | 0x0008),
-        )
-    };
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    let mut after = windows::Win32::Foundation::RECT::default();
-    let _ = unsafe { GetWindowRect(hwnd, &mut after) };
-    crate::trace::log(&format!(
-        "POPUP-DBG AFTER set_h={:.0} rect=({},{},{},{}) dpi={}",
-        height_physical, after.left, after.top, after.right - after.left, after.bottom - after.top,
-        unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) },
-    ));
 }
