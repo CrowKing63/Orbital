@@ -654,14 +654,18 @@ fn execute(
     point: (i32, i32),
     anchor: (i32, i32, i32, i32),
 ) -> bool {
-    let selected = capture.map(|c| c.selected_text.as_str()).unwrap_or_default();
+    let effective_capture = match automation::capture() {
+        Some(fresh) if !fresh.selected_text.trim().is_empty() => Some(fresh),
+        _ => capture.cloned(),
+    };
+    let selected = effective_capture.as_ref().map(|c| c.selected_text.clone()).unwrap_or_default();
     let action_type = action.action_type();
     match action_type {
         actions::ActionType::DirectCopy => {
-            clipboard::copy_to_clipboard(selected);
+            clipboard::copy_to_clipboard(&selected);
         }
         actions::ActionType::Cut => {
-            clipboard::copy_to_clipboard(selected);
+            clipboard::copy_to_clipboard(&selected);
             clipboard::send_vk(0x2E);
         }
         actions::ActionType::Paste => {
@@ -676,10 +680,10 @@ fn execute(
             clipboard::select_all();
         }
         actions::ActionType::Browser => {
-            clipboard::browser_search(selected);
+            clipboard::browser_search(&selected);
         }
         _ => {
-            let (prompt, system) = actions::build_prompt(action, selected);
+            let (prompt, system) = actions::build_prompt(action, &selected);
             let api_key = dpapi::unprotect(&settings.encrypted_api_key).unwrap_or_default();
             let request = llm::LlmRequest {
                 base_url: settings.api_base_url.clone(),
@@ -689,7 +693,7 @@ fn execute(
                 system,
             };
             let tx = llm_tx.clone();
-            let captured = capture.cloned();
+            let captured = effective_capture;
             std::thread::spawn(move || {
                 let text = llm::call(&request);
                 let _ = tx.send(LlmOutcome {
