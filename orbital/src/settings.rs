@@ -437,6 +437,14 @@ impl SettingsApp {
                         }
                     });
             });
+            form_row(ui, &pal, t("Str_IconButtons"), |ui| {
+                let _ = toggle(
+                    &pal,
+                    ui,
+                    &mut self.settings.overlay_icon_only,
+                    t("Str_IconButtonsTooltip").to_string(),
+                );
+            });
         });
     }
     fn draw_behavior(&mut self, ui: &mut egui::Ui) {

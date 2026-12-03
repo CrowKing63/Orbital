@@ -129,5 +129,7 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "Ergebnisfenster"
+  "Str_ResultPopup": "Ergebnisfenster",
+  "Str_IconButtons": "Nur Symbole anzeigen",
+  "Str_IconButtonsTooltip": "Beschriftungen ausblenden und nur Symbole in der Aktionsleiste anzeigen"
 }

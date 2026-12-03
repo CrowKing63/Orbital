@@ -130,5 +130,7 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "결과 팝업"
+  "Str_ResultPopup": "결과 팝업",
+  "Str_IconButtons": "아이콘만 표시",
+  "Str_IconButtonsTooltip": "액션바의 라벨을 숨기고 아이콘만 표시합니다"
 }

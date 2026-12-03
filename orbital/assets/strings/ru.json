@@ -129,5 +129,7 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "Окно результата"
+  "Str_ResultPopup": "Окно результата",
+  "Str_IconButtons": "Кнопки только с иконками",
+  "Str_IconButtonsTooltip": "Скрыть подписи и показывать только иконки на панели действий"
 }

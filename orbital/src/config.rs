@@ -146,6 +146,8 @@ pub struct AppSettings {
     pub popup_placement: PopupPlacementMode,
     pub popup_auto_close_enabled: bool,
     pub popup_auto_close_seconds: i32,
+    #[serde(default)]
+    pub overlay_icon_only: bool,
 }
 
 impl Default for AppSettings {
@@ -219,6 +221,7 @@ impl Default for AppSettings {
             popup_placement: PopupPlacementMode::BottomRight,
             popup_auto_close_enabled: true,
             popup_auto_close_seconds: 20,
+            overlay_icon_only: false,
         }
     }
 }

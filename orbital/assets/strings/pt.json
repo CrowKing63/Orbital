@@ -129,5 +129,7 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "Janela de resultado"
+  "Str_ResultPopup": "Janela de resultado",
+  "Str_IconButtons": "Botões apenas com ícones",
+  "Str_IconButtonsTooltip": "Ocultar rótulos e mostrar apenas ícones na barra de ações"
 }

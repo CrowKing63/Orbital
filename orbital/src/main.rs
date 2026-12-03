@@ -503,7 +503,7 @@ fn handle_trigger(
         return;
     }
     *last_capture = Some(capture);
-    *child = spawn_overlay(state_path, dismiss_path, &actions, raw_point);
+    *child = spawn_overlay(state_path, dismiss_path, &actions, raw_point, settings.overlay_icon_only);
     *visible = actions.into_iter().map(|(i, _)| i).collect();
     *spawned_at = Instant::now();
     trace::log(format!("overlay spawn requested: visible={visible:?} child_set={}", child.is_some()));
@@ -533,40 +533,55 @@ fn spawn_overlay(
     dismiss_path: &std::path::Path,
     actions: &[(usize, config::ActionProfile)],
     point: (i32, i32),
+    icon_only: bool,
 ) -> Option<Child> {
     let dpi = monitor_dpi_for(point);
     let point = to_logical_with_dpi(point, dpi);
     let buttons: Vec<overlay::OverlayButton> = actions
         .iter()
-        .map(|(_, a)| match a.display_mode {
-            config::ButtonDisplayMode::TextOnly => overlay::OverlayButton {
-                text: a.name.clone(),
-                icon: None,
-            },
-            config::ButtonDisplayMode::IconOnly => overlay::OverlayButton {
-                text: String::new(),
-                icon: if a.icon.is_empty() {
-                    None
-                } else {
-                    Some(a.icon.clone())
+        .map(|(_, a)| {
+            let mode = if icon_only && !a.icon.is_empty() {
+                config::ButtonDisplayMode::IconOnly
+            } else {
+                a.display_mode
+            };
+            match mode {
+                config::ButtonDisplayMode::TextOnly => overlay::OverlayButton {
+                    text: a.name.clone(),
+                    icon: None,
                 },
-            },
-            config::ButtonDisplayMode::TextAndIcon => overlay::OverlayButton {
-                text: a.name.clone(),
-                icon: if a.icon.is_empty() {
-                    None
-                } else {
-                    Some(a.icon.clone())
+                config::ButtonDisplayMode::IconOnly => overlay::OverlayButton {
+                    text: String::new(),
+                    icon: if a.icon.is_empty() {
+                        None
+                    } else {
+                        Some(a.icon.clone())
+                    },
                 },
-            },
+                config::ButtonDisplayMode::TextAndIcon => overlay::OverlayButton {
+                    text: a.name.clone(),
+                    icon: if a.icon.is_empty() {
+                        None
+                    } else {
+                        Some(a.icon.clone())
+                    },
+                },
+            }
         })
         .collect();
-    let text_w = buttons
+    let content_w = buttons
         .iter()
-        .map(|b| (b.text.chars().count() * 7 + 20) as f32)
+        .map(|b| {
+            let text = if b.text.is_empty() {
+                0.0
+            } else {
+                b.text.chars().count() as f32 * 7.0 + 20.0
+            };
+            let icon = if b.icon.is_some() { 18.0 } else { 0.0 };
+            (text + icon).max(44.0)
+        })
         .sum::<f32>();
-    let icon_w = buttons.iter().filter(|b| b.icon.is_some()).count() as f32 * 18.0;
-    let width = (text_w + icon_w).max(44.0) + 10.0 * (buttons.len().saturating_sub(1) as f32) + 24.0;
+    let width = content_w + 10.0 * (buttons.len().saturating_sub(1) as f32) + 24.0;
     let area = to_logical_rect(popup::work_area(), dpi);
     let width_i = width as i32;
     let x = (point.0 - width_i / 2).clamp(

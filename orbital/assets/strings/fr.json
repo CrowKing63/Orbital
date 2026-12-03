@@ -129,5 +129,7 @@
   "Str_PopupPositionNearCursor": "Near cursor",
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
-  "Str_ResultPopup": "Fenêtre de résultat"
+  "Str_ResultPopup": "Fenêtre de résultat",
+  "Str_IconButtons": "Boutons en icônes uniquement",
+  "Str_IconButtonsTooltip": "Masquer les libellés et n'afficher que les icônes dans la barre d'actions"
 }

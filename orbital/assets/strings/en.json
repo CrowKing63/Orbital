@@ -131,5 +131,7 @@
   "Str_PopupPositionNearSelection": "Near selected text",
   "Str_PopupPositionNearActionBar": "Near action bar",
   "Str_ResultPopup": "Result popup",
-  "Str_ButtonNameHint": "Shown as the button label in the overlay"
+  "Str_ButtonNameHint": "Shown as the button label in the overlay",
+  "Str_IconButtons": "Icon-only buttons",
+  "Str_IconButtonsTooltip": "Hide labels and show icons only on the action bar"
 }
