@@ -520,7 +520,7 @@ impl SettingsApp {
                         .fill(pal.button)
                         .corner_radius(CornerRadius::same(18))
                         .stroke(Stroke::new(1.0, pal.border))
-                        .min_size(egui::vec2(70.0, 32.0)),
+                        .min_size(egui::vec2(70.0, 36.0)),
                 );
                 if clear_resp.clicked() {
                     self.settings.hotkey_modifiers = 0;
@@ -532,7 +532,7 @@ impl SettingsApp {
                     egui::Button::new(
                         RichText::new(hotkey_text)
                             .family(FontFamily::Monospace)
-                            .size(12.0)
+                            .size(13.0)
                             .color(font_color),
                     )
                     .fill(if capturing { pal.accent } else { pal.input })
@@ -649,53 +649,56 @@ impl SettingsApp {
         let pal = self.pal;
 
         section_card(ui, &pal, t("Str_AiActions"), |ui| {
-            ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-                ui.label(
-                    RichText::new(t("Str_NewAction"))
-                        .size(13.0)
-                        .color(pal.text_secondary),
-                );
-                ui.add_space(8.0);
-                TextEdit::singleline(&mut self.new_action_name)
-                    .font(FontId::new(13.0, FontFamily::Proportional))
-                    .desired_width(180.0)
-                    .ui(ui);
-                ui.add_space(6.0);
-                let add_resp = ui.add(
-                    egui::Button::new(RichText::new(t("Str_AddAction")).size(13.0).color(pal.text))
-                        .fill(pal.button)
-                        .corner_radius(CornerRadius::same(18))
-                        .stroke(Stroke::new(1.0, pal.border))
-                        .min_size(egui::vec2(84.0, 34.0)),
-                );
-                if add_resp.clicked() {
-                    let name = self.new_action_name.trim().to_string();
-                    if name.is_empty() {
-                        let locale = self.settings.language.clone();
-                        self.set_status(
-                            StatusKind::Error,
-                            i18n::text(&locale, "Str_ButtonNameRequired"),
-                        );
-                    } else if self
-                        .settings
-                        .actions
-                        .iter()
-                        .any(|a| a.name.eq_ignore_ascii_case(&name))
-                    {
-                        self.set_status(StatusKind::Error, "Duplicate action name".into());
-                    } else {
-                        self.settings.actions.push(ActionProfile {
-                            name: name.clone(),
-                            icon: String::new(),
-                            prompt_format: "{text}".into(),
-                            result_action: "Popup".into(),
-                            requires_selection: None,
-                            display_mode: ButtonDisplayMode::TextAndIcon,
-                            clean_output: false,
-                        });
-                        self.new_action_name.clear();
-                    }
-                }
+            ui.scope(|ui| {
+                ui.set_max_height(FORM_ROW_H);
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.label(    
+                    RichText::new(t("Str_NewAction"))    
+                        .size(13.0)    
+                        .color(pal.text_secondary),    
+                );    
+                ui.add_space(8.0);    
+                TextEdit::singleline(&mut self.new_action_name)    
+                    .font(FontId::new(13.0, FontFamily::Proportional))    
+                    .desired_width(180.0)    
+                    .ui(ui);    
+                ui.add_space(6.0);    
+                let add_resp = ui.add(    
+                    egui::Button::new(RichText::new(t("Str_AddAction")).size(13.0).color(pal.text))    
+                        .fill(pal.button)    
+                        .corner_radius(CornerRadius::same(18))    
+                        .stroke(Stroke::new(1.0, pal.border))    
+                        .min_size(egui::vec2(84.0, 36.0)),    
+                );    
+                if add_resp.clicked() {    
+                    let name = self.new_action_name.trim().to_string();    
+                    if name.is_empty() {    
+                        let locale = self.settings.language.clone();    
+                        self.set_status(    
+                            StatusKind::Error,    
+                            i18n::text(&locale, "Str_ButtonNameRequired"),    
+                        );    
+                    } else if self    
+                        .settings    
+                        .actions    
+                        .iter()    
+                        .any(|a| a.name.eq_ignore_ascii_case(&name))    
+                    {    
+                        self.set_status(StatusKind::Error, "Duplicate action name".into());    
+                    } else {    
+                        self.settings.actions.push(ActionProfile {    
+                            name: name.clone(),    
+                            icon: String::new(),    
+                            prompt_format: "{text}".into(),    
+                            result_action: "Popup".into(),    
+                            requires_selection: None,    
+                            display_mode: ButtonDisplayMode::TextAndIcon,    
+                            clean_output: false,    
+                        });    
+                        self.new_action_name.clear();    
+                    }    
+                }    
+                });
             });
             ui.add_space(10.0);
             let mut move_up: Option<usize> = None;
@@ -745,45 +748,48 @@ impl SettingsApp {
                     .desired_width(f32::INFINITY)
                     .ui(ui);
             });
-            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                let replace_resp = ui.add(
-                    egui::Button::new(
-                        RichText::new(format!("{} (replace)", t("Str_Import")))
-                            .size(11.0)
-                            .color(pal.text),
-                    )
-                    .fill(pal.button)
-                    .corner_radius(CornerRadius::same(16))
-                    .stroke(Stroke::new(1.0, pal.border))
-                    .min_size(egui::vec2(96.0, 30.0)),
-                );
-                if replace_resp.clicked() {
-                    self.import_pack(true);
-                }
-                let merge_resp = ui.add(
-                    egui::Button::new(
-                        RichText::new(format!("{} (merge)", t("Str_Import")))
-                            .size(11.0)
-                            .color(pal.text),
-                    )
-                    .fill(pal.button)
-                    .corner_radius(CornerRadius::same(16))
-                    .stroke(Stroke::new(1.0, pal.border))
-                    .min_size(egui::vec2(92.0, 30.0)),
-                );
-                if merge_resp.clicked() {
-                    self.import_pack(false);
-                }
-                let export_resp = ui.add(
-                    egui::Button::new(RichText::new(t("Str_Export")).size(11.0).color(pal.text))
-                        .fill(pal.button)
-                        .corner_radius(CornerRadius::same(16))
-                        .stroke(Stroke::new(1.0, pal.border))
-                        .min_size(egui::vec2(68.0, 30.0)),
-                );
-                if export_resp.clicked() {
-                    self.export_pack();
-                }
+            ui.scope(|ui| {
+                ui.set_max_height(FORM_ROW_H);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let replace_resp = ui.add(    
+                    egui::Button::new(    
+                        RichText::new(format!("{} (replace)", t("Str_Import")))    
+                            .size(13.0)    
+                            .color(pal.text),    
+                    )    
+                    .fill(pal.button)    
+                    .corner_radius(CornerRadius::same(18))    
+                    .stroke(Stroke::new(1.0, pal.border))    
+                    .min_size(egui::vec2(96.0, 36.0)),    
+                );    
+                if replace_resp.clicked() {    
+                    self.import_pack(true);    
+                }    
+                let merge_resp = ui.add(    
+                    egui::Button::new(    
+                        RichText::new(format!("{} (merge)", t("Str_Import")))    
+                            .size(13.0)    
+                            .color(pal.text),    
+                    )    
+                    .fill(pal.button)    
+                    .corner_radius(CornerRadius::same(18))    
+                    .stroke(Stroke::new(1.0, pal.border))    
+                    .min_size(egui::vec2(92.0, 36.0)),    
+                );    
+                if merge_resp.clicked() {    
+                    self.import_pack(false);    
+                }    
+                let export_resp = ui.add(    
+                    egui::Button::new(RichText::new(t("Str_Export")).size(13.0).color(pal.text))    
+                        .fill(pal.button)    
+                        .corner_radius(CornerRadius::same(18))    
+                        .stroke(Stroke::new(1.0, pal.border))    
+                        .min_size(egui::vec2(68.0, 36.0)),    
+                );    
+                if export_resp.clicked() {    
+                    self.export_pack();    
+                }    
+                });
             });
         });
     }
@@ -852,17 +858,22 @@ fn section_card(
         });
 }
 
+const FORM_ROW_H: f32 = 40.0;
+
 fn form_row(
     ui: &mut egui::Ui,
     pal: &themes::Palette,
     text: String,
     add: impl FnOnce(&mut egui::Ui),
 ) {
-    ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-        ui.label(RichText::new(text).size(13.0).color(pal.text_secondary));
-        ui.add_space(12.0);
-        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-            add(ui);
+    ui.scope(|ui| {
+        ui.set_max_height(FORM_ROW_H);
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            ui.label(RichText::new(text).size(13.0).color(pal.text_secondary));
+            ui.add_space(12.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                add(ui);
+            });
         });
     });
     ui.add_space(10.0);
@@ -976,12 +987,15 @@ fn draw_quick_row(
         QuickActionKind::Browser => ("Str_QuickSearch", "Str_ActionBrowserTooltip"),
         QuickActionKind::SimulateKey => ("Str_ActionSimulateKey", "Str_QuickSimulateKeyDesc"),
     };
-    ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-        ui.label(RichText::new(t(name_key)).size(13.0).color(pal.text));
-        ui.add_space(12.0);
-        ui.label(RichText::new(t(desc_key)).size(11.0).color(pal.text_secondary));
-        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-            draw_quick_row_controls(ui, pal, quick, t, name_key);
+    ui.scope(|ui| {
+        ui.set_max_height(FORM_ROW_H);
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            ui.label(RichText::new(t(name_key)).size(13.0).color(pal.text));
+            ui.add_space(12.0);
+            ui.label(RichText::new(t(desc_key)).size(11.0).color(pal.text_secondary));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                draw_quick_row_controls(ui, pal, quick, t, name_key);
+            });
         });
     });
 }
@@ -1180,6 +1194,37 @@ fn key_to_vk(key: Key) -> u32 {
     }
 }
 
+fn icon_button(
+    ui: &mut egui::Ui,
+    enabled: bool,
+    glyph: &str,
+    fill: Color32,
+    text_color: Color32,
+    border: Option<Color32>,
+) -> egui::Response {
+    let mut resp = None;
+    ui.add_enabled_ui(enabled, |ui| {
+        let (rect, r) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::click());
+        ui.painter().rect_filled(rect, CornerRadius::same(14), fill);
+        if let Some(c) = border {
+            ui.painter().rect_stroke(
+                rect,
+                CornerRadius::same(14),
+                Stroke::new(1.0, c),
+                egui::epaint::StrokeKind::Middle,
+            );
+        }
+        let galley = ui
+            .painter()
+            .layout_no_wrap(glyph.to_string(), FontId::new(14.0, FontFamily::Name("MDL2".into())), text_color);
+        let gs = galley.size();
+        let pos = egui::pos2(rect.center().x - gs.x / 2.0, rect.center().y - gs.y / 2.0);
+        ui.painter().galley(pos, galley, text_color);
+        resp = Some(r);
+    });
+    resp.unwrap()
+}
+
 fn draw_action_row(
     ui: &mut egui::Ui,
     pal: &themes::Palette,
@@ -1247,55 +1292,39 @@ fn draw_action_row(
             let a = &mut app.settings.actions[index];
             a.requires_selection = Some(sel);
             ui.add_space(4.0);
-            if ui
-                .add_enabled(
-                    index > 0,
-                    egui::Button::new(
-                        RichText::new("\u{E70E}")
-                            .size(14.0)
-                            .family(FontFamily::Name("MDL2".into()))
-                            .color(pal.text),
-                    )
-                    .fill(pal.button)
-                    .corner_radius(CornerRadius::same(14))
-                    .min_size(egui::vec2(28.0, 28.0))
-                    .stroke(Stroke::new(1.0, pal.border)),
-                )
-                .clicked()
+            if icon_button(
+                ui,
+                index > 0,
+                "\u{E70E}",
+                pal.button,
+                pal.text,
+                Some(pal.border),
+            )
+            .clicked()
             {
                 *move_up = Some(index);
             }
-            if ui
-                .add_enabled(
-                    index + 1 < count,
-                    egui::Button::new(
-                        RichText::new("\u{E70D}")
-                            .size(14.0)
-                            .family(FontFamily::Name("MDL2".into()))
-                            .color(pal.text),
-                    )
-                    .fill(pal.button)
-                    .corner_radius(CornerRadius::same(14))
-                    .min_size(egui::vec2(28.0, 28.0))
-                    .stroke(Stroke::new(1.0, pal.border)),
-                )
-                .clicked()
+            if icon_button(
+                ui,
+                index + 1 < count,
+                "\u{E70D}",
+                pal.button,
+                pal.text,
+                Some(pal.border),
+            )
+            .clicked()
             {
                 *move_down = Some(index);
             }
-            let delete_clicked = ui
-                .add(
-                    egui::Button::new(
-                        RichText::new("\u{E74D}")
-                            .size(14.0)
-                            .family(FontFamily::Name("MDL2".into()))
-                            .color(pal.on_error_container),
-                    )
-                    .fill(pal.error_container)
-                    .corner_radius(CornerRadius::same(14))
-                    .min_size(egui::vec2(28.0, 28.0)),
-                )
-                .clicked();
+            let delete_clicked = icon_button(
+                ui,
+                true,
+                "\u{E74D}",
+                pal.error_container,
+                pal.on_error_container,
+                None,
+            )
+            .clicked();
             if delete_clicked {
                 *remove = Some(index);
             }
