@@ -157,7 +157,7 @@ impl Default for AppSettings {
             api_base_url: "https://openrouter.ai/api/v1".into(),
             model_name: "nvidia/nemotron-3.5-lightning:free".into(),
             run_at_startup: false,
-            theme: Theme::Dark,
+            theme: Theme::System,
             language: "en".into(),
             quick_actions: vec![
                 QuickActionConfig {

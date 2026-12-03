@@ -416,9 +416,9 @@ impl SettingsApp {
         section_card(ui, &pal, t("Str_Appearance"), |ui| {
             form_row(ui, &pal, t("Str_Theme"), |ui| {
                 let options = vec![
-                    (Theme::Dark, t("Str_ThemeDark")),
-                    (Theme::Light, t("Str_ThemeLight")),
                     (Theme::System, t("Str_ThemeSystem")),
+                    (Theme::Light, t("Str_ThemeLight")),
+                    (Theme::Dark, t("Str_ThemeDark")),
                 ];
                 draw_segmented(ui, &pal, options, &mut self.settings.theme);
             });
