@@ -4,7 +4,8 @@ use egui::{
 };
 
 use crate::config::{
-    self, ActionProfile, AppSettings, ButtonDisplayMode, PopupPlacementMode, Theme,
+    self, ActionProfile, AppSettings, ButtonDisplayMode, PopupPlacementMode, QuickActionConfig,
+    QuickActionKind, Theme,
 };
 
 use crate::{i18n, themes};
@@ -16,8 +17,6 @@ const HEADER_H: f32 = 56.0;
 const FOOTER_H: f32 = 64.0;
 
 const CONTENT_PAD: f32 = 20.0;
-
-const LABEL_COL_W: f32 = 150.0;
 
 const SIDEBAR_W: f32 = 180.0;
 
@@ -307,12 +306,15 @@ impl SettingsApp {
             i18n::text(&locale, "Str_Appearance"),
             i18n::text(&locale, "Str_General"),
             i18n::text(&locale, "Str_ResultPopup"),
-            i18n::text(&locale, "Str_Actions"),
+            i18n::text(&locale, "Str_QuickActions"),
+            i18n::text(&locale, "Str_AiActions"),
+            i18n::text(&locale, "Str_ActionPack"),
         ]
     }
     fn draw_sidebar(&mut self, ui: &mut egui::Ui) {
         let pal = self.pal;
         let titles = self.section_titles();
+        ui.add_space(14.0);
         for (index, title) in titles.iter().enumerate() {
             let active = index == self.active_section;
             let item_h = 36.0;
@@ -628,13 +630,26 @@ impl SettingsApp {
             });
         });
     }
-    fn draw_actions(&mut self, ui: &mut egui::Ui) {
+    fn draw_quick_actions(&mut self, ui: &mut egui::Ui) {
         let locale = self.settings.language.clone();
         let t = |key: &str| i18n::text(&locale, key);
         let pal = self.pal;
-        section_card(ui, &pal, t("Str_Actions"), |ui| {
+
+        section_card(ui, &pal, t("Str_QuickActions"), |ui| {
+            for quick in &mut self.settings.quick_actions {
+                draw_quick_row(ui, &pal, quick, &t);
+                ui.add_space(8.0);
+            }
+        });
+    }
+
+    fn draw_ai_actions(&mut self, ui: &mut egui::Ui) {
+        let locale = self.settings.language.clone();
+        let t = |key: &str| i18n::text(&locale, key);
+        let pal = self.pal;
+
+        section_card(ui, &pal, t("Str_AiActions"), |ui| {
             ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-                ui.set_width(LABEL_COL_W);
                 ui.label(
                     RichText::new(t("Str_NewAction"))
                         .size(13.0)
@@ -715,35 +730,35 @@ impl SettingsApp {
                     self.settings.actions.remove(i);
                 }
             }
-            ui.add_space(6.0);
-            let separator_rect = ui.available_rect_before_wrap();
-            ui.painter().line_segment(
-                [separator_rect.left_top(), separator_rect.right_top()],
-                Stroke::new(1.0, pal.border),
-            );
-            ui.add_space(10.0);
-            ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-                ui.set_width(LABEL_COL_W);
-                ui.label(
-                    RichText::new(t("Str_ActionPack"))
-                        .size(13.0)
-                        .color(pal.text_secondary),
-                );
-                ui.add_space(8.0);
+        });
+    }
+
+    fn draw_action_pack(&mut self, ui: &mut egui::Ui) {
+        let locale = self.settings.language.clone();
+        let t = |key: &str| i18n::text(&locale, key);
+        let pal = self.pal;
+
+        section_card(ui, &pal, t("Str_ActionPack"), |ui| {
+            form_row(ui, &pal, t("Str_ActionPack"), |ui| {
                 TextEdit::singleline(&mut self.pack_path)
                     .font(FontId::new(11.0, FontFamily::Monospace))
-                    .desired_width(240.0)
+                    .desired_width(f32::INFINITY)
                     .ui(ui);
-                ui.add_space(6.0);
-                let export_resp = ui.add(
-                    egui::Button::new(RichText::new(t("Str_Export")).size(11.0).color(pal.text))
-                        .fill(pal.button)
-                        .corner_radius(CornerRadius::same(16))
-                        .stroke(Stroke::new(1.0, pal.border))
-                        .min_size(egui::vec2(68.0, 30.0)),
+            });
+            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                let replace_resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(format!("{} (replace)", t("Str_Import")))
+                            .size(11.0)
+                            .color(pal.text),
+                    )
+                    .fill(pal.button)
+                    .corner_radius(CornerRadius::same(16))
+                    .stroke(Stroke::new(1.0, pal.border))
+                    .min_size(egui::vec2(96.0, 30.0)),
                 );
-                if export_resp.clicked() {
-                    self.export_pack();
+                if replace_resp.clicked() {
+                    self.import_pack(true);
                 }
                 let merge_resp = ui.add(
                     egui::Button::new(
@@ -759,19 +774,15 @@ impl SettingsApp {
                 if merge_resp.clicked() {
                     self.import_pack(false);
                 }
-                let replace_resp = ui.add(
-                    egui::Button::new(
-                        RichText::new(format!("{} (replace)", t("Str_Import")))
-                            .size(11.0)
-                            .color(pal.text),
-                    )
-                    .fill(pal.button)
-                    .corner_radius(CornerRadius::same(16))
-                    .stroke(Stroke::new(1.0, pal.border))
-                    .min_size(egui::vec2(96.0, 30.0)),
+                let export_resp = ui.add(
+                    egui::Button::new(RichText::new(t("Str_Export")).size(11.0).color(pal.text))
+                        .fill(pal.button)
+                        .corner_radius(CornerRadius::same(16))
+                        .stroke(Stroke::new(1.0, pal.border))
+                        .min_size(egui::vec2(68.0, 30.0)),
                 );
-                if replace_resp.clicked() {
-                    self.import_pack(true);
+                if export_resp.clicked() {
+                    self.export_pack();
                 }
             });
         });
@@ -814,7 +825,7 @@ fn section_card(
     title: String,
     add: impl FnOnce(&mut egui::Ui),
 ) {
-    ui.add_space(10.0);
+    ui.add_space(14.0);
     egui::Frame::group(ui.style())
         .fill(pal.card)
         .stroke(Stroke::new(1.0, pal.border))
@@ -949,6 +960,50 @@ fn mini_toggle(
         *value = !on;
     }
     resp.on_hover_text(tooltip)
+}
+
+fn draw_quick_row(
+    ui: &mut egui::Ui,
+    pal: &themes::Palette,
+    quick: &mut QuickActionConfig,
+    t: &dyn Fn(&str) -> String,
+) {
+    let (name_key, desc_key): (&str, &str) = match quick.kind {
+        QuickActionKind::DirectCopy => ("Str_QuickCopy", "Str_ActionDirectCopyTooltip"),
+        QuickActionKind::Cut => ("Str_QuickCut", "Str_ActionCutTooltip"),
+        QuickActionKind::Paste => ("Str_QuickPaste", "Str_ActionPasteTooltip"),
+        QuickActionKind::SelectAll => ("Str_QuickSelectAll", "Str_ActionSelectAllTooltip"),
+        QuickActionKind::Browser => ("Str_QuickSearch", "Str_ActionBrowserTooltip"),
+        QuickActionKind::SimulateKey => ("Str_ActionSimulateKey", "Str_QuickSimulateKeyDesc"),
+    };
+    ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
+        ui.label(RichText::new(t(name_key)).size(13.0).color(pal.text));
+        ui.add_space(12.0);
+        ui.label(RichText::new(t(desc_key)).size(11.0).color(pal.text_secondary));
+        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+            draw_quick_row_controls(ui, pal, quick, t, name_key);
+        });
+    });
+}
+
+fn draw_quick_row_controls(
+    ui: &mut egui::Ui,
+    pal: &themes::Palette,
+    quick: &mut QuickActionConfig,
+    t: &dyn Fn(&str) -> String,
+    name_key: &str,
+) {
+    let _ = toggle(pal, ui, &mut quick.enabled, t(name_key));
+    if quick.kind == QuickActionKind::SimulateKey {
+        egui::ComboBox::from_id_salt("quick_simulate_key")
+            .width(120.0)
+            .selected_text(quick.key_name.clone())
+            .show_ui(ui, |ui| {
+                for key in ["Enter", "Space", "Delete", "Backspace", "Escape", "Tab"] {
+                    ui.selectable_value(&mut quick.key_name, key.to_string(), key);
+                }
+            });
+    }
 }
 
 fn draw_segmented(
@@ -1181,12 +1236,6 @@ fn draw_action_row(
                         ("Replace", "Str_ActionReplace"),
                         ("Copy", "Str_ActionCopy"),
                         ("Popup", "Str_ActionPopup"),
-                        ("Browser", "Str_ActionBrowser"),
-                        ("DirectCopy", "Str_ActionDirectCopy"),
-                        ("Cut", "Str_ActionCut"),
-                        ("Paste", "Str_ActionPaste"),
-                        ("SimulateKey", "Str_ActionSimulateKey"),
-                        ("SelectAll", "Str_ActionSelectAll"),
                     ] {
                         ui.selectable_value(&mut a.result_action, value.to_string(), t(key));
                     }
@@ -1194,13 +1243,9 @@ fn draw_action_row(
             ui.add_space(4.0);
             let mut sel = requires;
             mini_toggle(pal, ui, &mut sel, &t("Str_RequiresSelection"));
-            ui.label(RichText::new("Sel").size(11.0).color(pal.text_secondary));
-            let mut cl = clean;
-            mini_toggle(pal, ui, &mut cl, &t("Str_CleanOutputTooltip"));
-            ui.label(RichText::new("Clean").size(11.0).color(pal.text_secondary));
+            ui.label(RichText::new(t("Str_RequiresSelectionLabel")).size(11.0).color(pal.text_secondary));
             let a = &mut app.settings.actions[index];
             a.requires_selection = Some(sel);
-            a.clean_output = cl;
             ui.add_space(4.0);
             if ui
                 .add_enabled(
@@ -1254,6 +1299,14 @@ fn draw_action_row(
             if delete_clicked {
                 *remove = Some(index);
             }
+        });
+        ui.add_space(6.0);
+        ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
+            ui.add_space(44.0);
+            let mut cl = clean;
+            mini_toggle(pal, ui, &mut cl, &t("Str_CleanOutputTooltip"));
+            app.settings.actions[index].clean_output = cl;
+            ui.label(RichText::new(t("Str_ResultOnly")).size(11.0).color(pal.text_secondary));
         });
         ui.add_space(6.0);
         ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
@@ -1386,7 +1439,9 @@ impl eframe::App for SettingsApp {
                     1 => self.draw_appearance(ui),
                     2 => self.draw_behavior(ui),
                     3 => self.draw_popup(ui),
-                    _ => self.draw_actions(ui),
+                    4 => self.draw_quick_actions(ui),
+                    5 => self.draw_ai_actions(ui),
+                    _ => self.draw_action_pack(ui),
                 }
                 ui.add_space(10.0);
             });

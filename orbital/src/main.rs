@@ -126,8 +126,9 @@ fn run_parent() {
                 trace::log(format!("overlay exited: {code}"));
                 child = None;
                 if code >= 100 && code < 200 {
+                    let effective = config::effective_actions(&settings);
                     if let Some(index) = visible.get((code - 100) as usize).copied() {
-                        if let Some(action) = settings.actions.get(index).cloned() {
+                        if let Some(action) = effective.get(index).cloned() {
                             let point = cursor_point();
                             let anchor = overlay_rect()
                                 .map(|r| (r.left, r.top, r.right, r.bottom))
@@ -489,7 +490,9 @@ fn handle_trigger(
         trace::log("trigger bail: decision=Unsupported");
         return;
     }
-    let actions = visible_actions(settings, decision);
+    let effective = config::effective_actions(settings);
+    let allow_llm = !settings.encrypted_api_key.is_empty();
+    let actions = visible_actions(&effective, allow_llm, decision);
     trace::log(format!(
         "visible_actions: count={} names={:?}",
         actions.len(),
@@ -507,12 +510,12 @@ fn handle_trigger(
 }
 
 fn visible_actions(
-    settings: &config::AppSettings,
+    actions: &[config::ActionProfile],
+    allow_llm: bool,
     decision: triggers::TriggerDecision,
 ) -> Vec<(usize, config::ActionProfile)> {
-    let allow_llm = !settings.encrypted_api_key.is_empty();
     let mut out = Vec::new();
-    for (index, action) in settings.actions.iter().enumerate() {
+    for (index, action) in actions.iter().enumerate() {
         let visible = actions::is_visible(action, decision.is_editable, decision.has_text, allow_llm);
         trace::log(format!(
             "action filter: idx={} name={:?} is_editable={} has_text={} allow_llm={} visible={}",
@@ -702,7 +705,8 @@ fn apply_llm_result(
             return;
         }
     };
-    let action = match settings.actions.get(outcome.action_index) {
+    let effective = config::effective_actions(settings);
+    let action = match effective.get(outcome.action_index) {
         Some(action) => action.clone(),
         None => return,
     };

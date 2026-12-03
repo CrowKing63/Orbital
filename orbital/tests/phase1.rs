@@ -1,5 +1,5 @@
 use orbital::actions::{self, ActionType};
-use orbital::config::{self, ActionProfile, AppSettings, ButtonDisplayMode};
+use orbital::config::{self, ActionProfile, AppSettings, ButtonDisplayMode, QuickActionKind};
 use orbital::triggers::{self, ControlType, FocusInfo, TriggerCase};
 
 fn action(name: &str, result: &str, requires: Option<bool>) -> ActionProfile {
@@ -53,7 +53,8 @@ fn settings_normalization_and_defaults() {
     settings.popup_auto_close_seconds = 0;
     config::normalize(&mut settings);
     assert_eq!(settings.popup_auto_close_seconds, 20);
-    assert_eq!(settings.actions.len(), 8);
+    assert_eq!(settings.actions.len(), 3);
+    assert_eq!(settings.quick_actions.len(), 6);
     assert_eq!(settings.api_base_url, "https://openrouter.ai/api/v1");
     assert_eq!(settings.model_name, "nvidia/nemotron-3.5-lightning:free");
 }
@@ -63,18 +64,19 @@ fn action_pack_import_validation() {
     let mut settings = AppSettings::default();
     let valid = r#"[{"Name":"Custom","Icon":"","PromptFormat":"","ResultAction":"Browser","RequiresSelection":true,"DisplayMode":"TextAndIcon","CleanOutput":false}]"#;
     config::import_actions(valid, false, &mut settings).unwrap();
-    assert_eq!(settings.actions.len(), 9);
+    assert_eq!(settings.actions.len(), 3);
+    assert!(config::quick_entry(&mut settings, QuickActionKind::Browser).enabled);
 
-    let duplicate = r#"[{"Name":"custom","Icon":"","PromptFormat":"","ResultAction":"Browser","RequiresSelection":true,"DisplayMode":"TextAndIcon","CleanOutput":false}]"#;
-    assert!(config::import_actions(duplicate, false, &mut settings).is_ok());
-    assert_eq!(settings.actions.len(), 9);
+    let duplicate = r#"[{"Name":"Translate","Icon":"","PromptFormat":"","ResultAction":"Replace","RequiresSelection":true,"DisplayMode":"TextAndIcon","CleanOutput":false},{"Name":"translate","Icon":"","PromptFormat":"","ResultAction":"Replace","RequiresSelection":true,"DisplayMode":"TextAndIcon","CleanOutput":false}]"#;
+    assert!(config::import_actions(duplicate, false, &mut settings).is_err());
 
     let bad = r#"[{"Name":"","Icon":"","PromptFormat":"","ResultAction":"Browser","RequiresSelection":true,"DisplayMode":"TextAndIcon","CleanOutput":false}]"#;
     assert!(config::import_actions(bad, true, &mut settings).is_err());
 
     let exported = config::export_actions(&settings);
     config::import_actions(&exported, true, &mut settings).unwrap();
-    assert_eq!(settings.actions.len(), 9);
+    assert_eq!(settings.actions.len(), 3);
+    assert_eq!(settings.quick_actions.len(), 6);
 }
 
 #[test]

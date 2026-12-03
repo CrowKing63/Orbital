@@ -24,6 +24,63 @@ pub enum ButtonDisplayMode {
     IconOnly,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub enum QuickActionKind {
+    DirectCopy,
+    Cut,
+    Paste,
+    SelectAll,
+    Browser,
+    SimulateKey,
+}
+
+impl QuickActionKind {
+    pub fn action_type(self) -> super::actions::ActionType {
+        match self {
+            Self::DirectCopy => super::actions::ActionType::DirectCopy,
+            Self::Cut => super::actions::ActionType::Cut,
+            Self::Paste => super::actions::ActionType::Paste,
+            Self::SelectAll => super::actions::ActionType::SelectAll,
+            Self::Browser => super::actions::ActionType::Browser,
+            Self::SimulateKey => super::actions::ActionType::SimulateKey,
+        }
+    }
+}
+
+pub const QUICK_KINDS: [QuickActionKind; 6] = [
+    QuickActionKind::DirectCopy,
+    QuickActionKind::Cut,
+    QuickActionKind::Paste,
+    QuickActionKind::SelectAll,
+    QuickActionKind::Browser,
+    QuickActionKind::SimulateKey,
+];
+
+fn default_quick_key_name() -> String {
+    "Enter".into()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct QuickActionConfig {
+    pub kind: QuickActionKind,
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "default_quick_key_name")]
+    pub key_name: String,
+}
+
+impl Default for QuickActionConfig {
+    fn default() -> Self {
+        Self {
+            kind: QuickActionKind::DirectCopy,
+            enabled: false,
+            key_name: default_quick_key_name(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct ActionProfile {
@@ -76,6 +133,8 @@ pub struct AppSettings {
     pub run_at_startup: bool,
     pub theme: Theme,
     pub language: String,
+    #[serde(default)]
+    pub quick_actions: Vec<QuickActionConfig>,
     pub actions: Vec<ActionProfile>,
     pub hotkey_modifiers: u32,
     pub hotkey_virtual_key: u32,
@@ -98,11 +157,39 @@ impl Default for AppSettings {
             run_at_startup: false,
             theme: Theme::Dark,
             language: "en".into(),
+            quick_actions: vec![
+                QuickActionConfig {
+                    kind: QuickActionKind::DirectCopy,
+                    enabled: true,
+                    key_name: String::new(),
+                },
+                QuickActionConfig {
+                    kind: QuickActionKind::Cut,
+                    enabled: true,
+                    key_name: String::new(),
+                },
+                QuickActionConfig {
+                    kind: QuickActionKind::Paste,
+                    enabled: true,
+                    key_name: String::new(),
+                },
+                QuickActionConfig {
+                    kind: QuickActionKind::SelectAll,
+                    enabled: true,
+                    key_name: String::new(),
+                },
+                QuickActionConfig {
+                    kind: QuickActionKind::Browser,
+                    enabled: true,
+                    key_name: String::new(),
+                },
+                QuickActionConfig {
+                    kind: QuickActionKind::SimulateKey,
+                    enabled: false,
+                    key_name: "Enter".into(),
+                },
+            ],
             actions: vec![
-                action("Copy", "\u{E8C8}", "DirectCopy", true),
-                action("Cut", "\u{E8C6}", "Cut", true),
-                action("Paste", "\u{E77F}", "Paste", false),
-                action("Select All", "\u{E8B3}", "SelectAll", false),
                 action(
                     "Translate",
                     "\u{E8C1}",
@@ -121,7 +208,6 @@ impl Default for AppSettings {
                     "Replace",
                     true,
                 ),
-                action("Search", "\u{E721}", "Browser", true),
             ],
             hotkey_modifiers: 0,
             hotkey_virtual_key: 0,
@@ -189,6 +275,89 @@ fn migrate_legacy() {
     let _ = std::fs::rename(old, new);
 }
 
+pub fn quick_entry(settings: &mut AppSettings, kind: QuickActionKind) -> &mut QuickActionConfig {
+    if !settings.quick_actions.iter().any(|q| q.kind == kind) {
+        settings.quick_actions.push(QuickActionConfig {
+            kind,
+            enabled: false,
+            key_name: default_quick_key_name(),
+        });
+    }
+    settings
+        .quick_actions
+        .iter_mut()
+        .find(|q| q.kind == kind)
+        .unwrap()
+}
+
+fn quick_profile(kind: QuickActionKind, settings: &AppSettings) -> ActionProfile {
+    let locale = settings.language.clone();
+    let (name_key, icon): (&str, &str) = match kind {
+        QuickActionKind::DirectCopy => ("Str_QuickCopy", "\u{E8C8}"),
+        QuickActionKind::Cut => ("Str_QuickCut", "\u{E8C6}"),
+        QuickActionKind::Paste => ("Str_QuickPaste", "\u{E77F}"),
+        QuickActionKind::SelectAll => ("Str_QuickSelectAll", "\u{E8B3}"),
+        QuickActionKind::Browser => ("Str_QuickSearch", "\u{E721}"),
+        QuickActionKind::SimulateKey => ("Str_ActionSimulateKey", "\u{E765}"),
+    };
+    let prompt_format = if kind == QuickActionKind::SimulateKey {
+        settings
+            .quick_actions
+            .iter()
+            .find(|q| q.kind == kind)
+            .map(|q| q.key_name.clone())
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Enter".into())
+    } else {
+        String::new()
+    };
+    ActionProfile {
+        name: super::i18n::text(&locale, name_key),
+        icon: icon.into(),
+        prompt_format,
+        result_action: kind.action_type().as_str().to_string(),
+        requires_selection: Some(!matches!(
+            kind,
+            QuickActionKind::Paste | QuickActionKind::SelectAll | QuickActionKind::SimulateKey
+        )),
+        display_mode: ButtonDisplayMode::TextAndIcon,
+        clean_output: false,
+    }
+}
+
+pub fn effective_actions(settings: &AppSettings) -> Vec<ActionProfile> {
+    let mut out = Vec::new();
+    for kind in QUICK_KINDS {
+        if settings.quick_actions.iter().any(|q| q.kind == kind && q.enabled) {
+            out.push(quick_profile(kind, settings));
+        }
+    }
+    out.extend(settings.actions.iter().cloned());
+    out
+}
+
+pub fn migrate_quick_actions(settings: &mut AppSettings) -> bool {
+    if !settings.quick_actions.is_empty() {
+        return false;
+    }
+    let mut migrated = Vec::new();
+    for kind in QUICK_KINDS {
+        let action_type = kind.action_type();
+        let found = settings.actions.iter().find(|a| a.action_type() == action_type);
+        migrated.push(QuickActionConfig {
+            kind,
+            enabled: found.is_some(),
+            key_name: found
+                .map(|a| a.prompt_format.clone())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "Enter".into()),
+        });
+    }
+    settings.quick_actions = migrated;
+    settings.actions.retain(|a| a.action_type().requires_llm());
+    true
+}
+
 pub fn load() -> (AppSettings, bool) {
     migrate_legacy();
     let path = config_path();
@@ -203,6 +372,9 @@ pub fn load() -> (AppSettings, bool) {
     {
         Ok(mut settings) => {
             normalize(&mut settings);
+            if migrate_quick_actions(&mut settings) {
+                let _ = save(&mut settings);
+            }
             (settings, false)
         }
         Err(_) => {
@@ -225,7 +397,12 @@ pub fn save(settings: &AppSettings) -> Result<(), String> {
 }
 
 pub fn export_actions(settings: &AppSettings) -> String {
-    serde_json::to_string_pretty(&settings.actions).unwrap_or_default()
+    let pack = serde_json::json!({
+        "version": 2,
+        "quick_actions": settings.quick_actions,
+        "actions": settings.actions,
+    });
+    serde_json::to_string_pretty(&pack).unwrap_or_default()
 }
 
 pub fn apply_startup(enable: bool) -> Result<(), String> {
@@ -274,46 +451,83 @@ pub fn apply_startup(enable: bool) -> Result<(), String> {
 }
 
 pub fn import_actions(json: &str, replace: bool, settings: &mut AppSettings) -> Result<(), String> {
-    let mut imported: Vec<ActionProfile> =
-        serde_json::from_str(json).map_err(|e| format!("Invalid JSON format: {e}"))?;
-    if imported.is_empty() {
-        return Err("No valid actions found in file.".into());
+    use std::collections::HashSet;
+    let trimmed = json.trim();
+    #[derive(Deserialize)]
+    struct PackFile {
+        quick_actions: Option<Vec<QuickActionConfig>>,
+        actions: Vec<ActionProfile>,
     }
-    let mut names = std::collections::HashSet::new();
-    for action in &mut imported {
+    let (pack_quick, raw): (Option<Vec<QuickActionConfig>>, Vec<ActionProfile>) = if trimmed.starts_with('{') {
+        let pack: PackFile = serde_json::from_str(trimmed).map_err(|e| format!("Invalid JSON format: {e}"))?;
+        (pack.quick_actions, pack.actions)
+    } else {
+        let profiles: Vec<ActionProfile> =
+            serde_json::from_str(trimmed).map_err(|e| format!("Invalid JSON format: {e}"))?;
+        (None, profiles)
+    };
+    let mut ai_imported = Vec::new();
+    let mut quick_kinds = HashSet::new();
+    let mut simulate_key_name = String::new();
+    let mut names = HashSet::new();
+    for action in raw {
         let name = action.name.trim().to_string();
         if name.is_empty() {
             return Err("Invalid action: Name is required.".into());
         }
-        if action.result_action.trim().is_empty()
-            || super::actions::ActionType::parse(&action.result_action)
-                == super::actions::ActionType::Popup
-                && !super::actions::ActionType::is_known(&action.result_action)
-        {
-            return Err(format!(
-                "Invalid action '{name}': ResultAction is required or unknown."
-            ));
+        if action.result_action.trim().is_empty() || !super::actions::ActionType::is_known(&action.result_action) {
+            return Err(format!("Invalid action '{name}': ResultAction is required or unknown."));
         }
         let key = name.to_ascii_lowercase();
-        action.name = name;
         if !names.insert(key) {
-            return Err(format!(
-                "Duplicate action name '{}' found in import file.",
-                action.name
-            ));
+            return Err(format!("Duplicate action name '{}' found in import file.", name));
+        }
+        let action_type = super::actions::ActionType::parse(&action.result_action);
+        if action_type.requires_llm() {
+            ai_imported.push(action);
+        } else {
+            quick_kinds.insert(action_type);
+            if action_type == super::actions::ActionType::SimulateKey && !action.prompt_format.trim().is_empty() {
+                simulate_key_name = action.prompt_format.trim().to_string();
+            }
         }
     }
+    if let Some(entries) = pack_quick {
+        for entry in entries {
+            if entry.enabled {
+                quick_kinds.insert(entry.kind.action_type());
+                if entry.kind == QuickActionKind::SimulateKey && !entry.key_name.trim().is_empty() {
+                    simulate_key_name = entry.key_name.trim().to_string();
+                }
+            }
+        }
+    }
+    if ai_imported.is_empty() && quick_kinds.is_empty() {
+        return Err("No valid actions found in file.".into());
+    }
     if replace {
-        settings.actions = imported;
+        settings.actions = ai_imported;
+        for kind in QUICK_KINDS {
+            let entry = quick_entry(settings, kind);
+            entry.enabled = quick_kinds.contains(&kind.action_type());
+            if kind == QuickActionKind::SimulateKey && !simulate_key_name.is_empty() {
+                entry.key_name = simulate_key_name.clone();
+            }
+        }
     } else {
-        for action in imported {
+        for action in ai_imported {
             let key = action.name.to_ascii_lowercase();
-            if !settings
-                .actions
-                .iter()
-                .any(|a| a.name.to_ascii_lowercase() == key)
-            {
+            if !settings.actions.iter().any(|a| a.name.to_ascii_lowercase() == key) {
                 settings.actions.push(action);
+            }
+        }
+        for kind in QUICK_KINDS {
+            if quick_kinds.contains(&kind.action_type()) {
+                let entry = quick_entry(settings, kind);
+                entry.enabled = true;
+                if kind == QuickActionKind::SimulateKey && !simulate_key_name.is_empty() {
+                    entry.key_name = simulate_key_name.clone();
+                }
             }
         }
     }
