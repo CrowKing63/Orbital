@@ -1,10 +1,10 @@
 [package]
-name = "orbital"
-version = "0.6.2"
+name = "toastbar"
+version = "0.6.3"
 edition = "2021"
 
 [[bin]]
-name = "Orbital"
+name = "ToastBar"
 path = "src/main.rs"
 
 [build-dependencies]

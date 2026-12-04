@@ -1,8 +1,8 @@
-# Orbital Settings — Visual Rationale & Component Inventory
+# ToastBar Settings — Visual Rationale & Component Inventory
 
 ## 1. Visual Direction Rationale
 
-**Orbital** is a background Windows desktop AI text assistant surfaced on demand via an overlay and result popup. Its Settings window is designed as a **calm, native-feeling Windows utility** rather than a marketing web page:
+**ToastBar** is a background Windows desktop AI text assistant surfaced on demand via an overlay and result popup. Its Settings window is designed as a **calm, native-feeling Windows utility** rather than a marketing web page:
 
 - **Tonal Layering + Hairline Borders:** Deep graphite neutrals (`#11131B` base, `#191B23` pinned chrome, `#1D1F27` section cards, `#0C0E16` inputs) avoid pure-black halation in Dark mode, while crisp cool-slate surfaces (`#FAF8FF` base, `#FFFFFF` inputs) keep Light mode airy and high-contrast. `1px` hairline borders (`outline-variant`) define card and input edges without heavy drop shadows or glassmorphism blur.
 - **Cobalt Primary & Warm Amber Capture Cue:** Cobalt Blue (`#2563EB` container / `#B4C5FF` dark / `#004AC6` light) anchors primary actions (`Save`), active switches, and focus rings. Warm Amber (`tertiary-container`) is reserved for the active **hotkey capture state** (`"Press a key…"`), giving immediate visual distinction from standard buttons.
@@ -13,7 +13,7 @@
 
 ## 2. Component Inventory & State Variants
 
-| Component | Usage in Orbital Settings | State Variants |
+| Component | Usage in ToastBar Settings | State Variants |
 | :--- | :--- | :--- |
 | **Window Shell** | 3-zone vertical flex (`700×860` default, `560×620` min) | Pinned `<header>`, scrollable `<main>` (`overflow-y-auto`), pinned `<footer>` |
 | **Section Card** | 5 fixed sections (`API → Appearance → General → Result Popup → Actions`) | Default outlined tonal container (`12px` radius, `1px` hairline border) |

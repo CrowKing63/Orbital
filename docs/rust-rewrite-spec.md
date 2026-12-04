@@ -1,4 +1,4 @@
-# Orbital Rust Rewrite Spec
+# ToastBar Rust Rewrite Spec
 
 Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30), post-fix re-verification done (2026-12-01). The legacy C#/WPF source has been removed; CI and release packaging build the Rust crate at the repository root.
 
@@ -29,7 +29,7 @@ Non-goals:
 - Custom global mouse hook (WH_MOUSE_LL) for: drag-end, double-click release, triple-click release, long-press (300 ms), Esc, clipboard shortcut, custom hotkey (modifiers + VK).
 - Keyboard hook (WH_KEYBOARD_LL) for: Shift+arrow/Home/End/PgUp/PgDn, Ctrl+A, Esc, Ctrl+C/X/V (dismiss), custom hotkey, and Shift-release → keyboard selection trigger.
 - State machine: click chain count (1→2→3), triple-click suppression, double-click timing via GetDoubleClickTime(), drag threshold 8 px, 80 ms trigger debounce, 150 ms dismiss suppression.
-- A `ORBITAL_EXTRA_INFO` (0x4F524254) marker passed to SendInput so the app's own keystrokes are ignored by its hooks.
+- A `TOASTBAR_EXTRA_INFO` (0x4F524254) marker passed to SendInput so the app's own keystrokes are ignored by its hooks.
 
 ### Selection detection (App.xaml.cs ClassifyTrigger)
 - Window/process classification: exclude Shell_TrayWnd / Progman / WorkerW / DirectUIHWND / SysListView32 / etc.
@@ -44,9 +44,9 @@ Non-goals:
 - OpenAi-compatible request: model, messages, max_tokens=2048, 60 s timeout, response parsing.
 
 ### Settings (SettingsManager + SettingsWindow + ActionEditDialog)
-- JSON settings file; portable mode (same folder as exe) vs installed mode (%APPDATA%/Orbital/settings.json); corrupt-file recovery (move to .corrupt.bak, reset, alert).
+- JSON settings file; portable mode (same folder as exe) vs installed mode (%APPDATA%/ToastBar/settings.json); corrupt-file recovery (move to .corrupt.bak, reset, alert).
 - API key encrypted with Windows DPAPI (ProtectedData, CurrentUser scope) stored as base64.
-- Run-at-startup registry toggle (HKCU Run\Orbital).
+- Run-at-startup registry toggle (HKCU Run\ToastBar).
 - Actions list: add/edit/delete/reorder/export/import (JSON action packs), presets, validation, duplicate-name rejection.
 - Theme (Dark/Light/System), language (10 locales), sound toggle, 4 trigger toggles, hotkey (modifiers + VK), popup placement mode + auto-close settings.
 - Provider presets: OpenAI, OpenRouter, custom URL + model list.
@@ -74,7 +74,7 @@ Deliverable: single Windows x64 exe, no runtime.
 
 **Decision (2026-11-30):** egui throughout (Path A). Every window — overlay pill, settings, edit action dialog, result popup — renders in egui on winit/eframe with a single stack. Tray is native (`tray-icon` + `PeekMessageW` polling loop, per the uimideul recipe). No webview, no dual stack. This also matches the uimideul reference: child processes for settings/popup, each running its own eframe on its own main thread.
 
-Alternatives evaluated: Slint (1.x stable, .slint DSL, accesskit) rejected — GPL/royalty-free/commercial license incompatible with Orbital's MIT license; Iced (0.x, experimental README, no accesskit), Dioxus (0.x, desktop renders via webview, experimental), GPUI (pre-1.0, little documentation), Tauri 2 (stable but forces webview dependency + dual presentation stack).
+Alternatives evaluated: Slint (1.x stable, .slint DSL, accesskit) rejected — GPL/royalty-free/commercial license incompatible with ToastBar's MIT license; Iced (0.x, experimental README, no accesskit), Dioxus (0.x, desktop renders via webview, experimental), GPUI (pre-1.0, little documentation), Tauri 2 (stable but forces webview dependency + dual presentation stack).
 
 ### Library mapping (Path A, pure native/egui)
 
@@ -140,7 +140,7 @@ Core principle: **all decision logic must be testable without a real desktop**. 
 Decision (2026-11-30): global hooks stay. Double-click in text field, Ctrl+A, Shift+arrows keyboard selection, drag/long-press triggers all require WH_MOUSE_LL/WH_KEYBOARD_LL — RegisterHotKey alone cannot detect release-after-drag or Shift+arrow selection. All trigger types share the hook-based path; no RegisterHotKey redesign is planned.
 
 - Register `WH_MOUSE_LL` + `WH_KEYBOARD_LL` in `main.rs` via `windows::Win32::UI::WindowsAndMessaging::SetWindowsHookEx` with callback function pointer kept alive in a static.
-- SendInput markers: ORBITAL_EXTRA_INFO = 0x4F524254 must be passed to SendInput for all app-initiated keystrokes so the keyboard hook ignores them.
+- SendInput markers: TOASTBAR_EXTRA_INFO = 0x4F524254 must be passed to SendInput for all app-initiated keystrokes so the keyboard hook ignores them.
 - State (current hook state machine):
   - Click chain: within GetDoubleClickTime() and within SM_CXDOUBLECLK/SM_CYDOUBLECLK and inside client area → chain++ (max 3); else reset to 1. 2 → double-click (no long-press timer). 3 → triple-click.
   - Triple-click suppression: while triple-click is down, the dismissal handler must ignore mouse-down (existing code).
@@ -170,7 +170,7 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 ### 5.3 Clipboard & key simulation (clipboard.rs)
 
 - Backup clipboard data → clear → SendInput Ctrl+C/Ctrl+V → poll up to 200 ms for text → read → restore backup.
-- All SendInput calls tagged with ORBITAL_EXTRA_INFO to avoid self-triggering the hook.
+- All SendInput calls tagged with TOASTBAR_EXTRA_INFO to avoid self-triggering the hook.
 - Copy/cut/paste/delete/simulate-key/select-all/delete paths must preserve clipboard contents (backup/restore), same as today.
 - SimulateKey: Enter/Return→0x0D, Space→0x20, Delete→0x2E, Backspace→0x08, Escape/Esc→0x1B, Tab→0x09.
 
@@ -180,14 +180,14 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 - Cached property queries (ControlType, IsKeyboardFocusable, ValuePattern, TextPattern) — same logic as `CacheRequest`.
 - Selection read: `TextPattern.GetSelection()`, compare endpoints, `GetText(-1)`; bounding rectangles for popup placement (BoundingRectangles over selection ranges).
 - Selection fallback: if focused element has no pattern, try parent or FindFirst Text control.
-- Replace selection: `IUIAutomationTextRange` has **no** Replace method (verified against the Win32 SDK; the .NET UIAutomationClient `TextPatternRange` likewise exposes none). Do not call it. The sole replace path is clipboard-paste over the selection: backup clipboard → SetClipboardData(result) → SendInput Ctrl+V (tagged with ORBITAL_EXTRA_INFO) → restore backup. `ValuePattern.SetValue` replaces the whole field value and is not equivalent, so it is not used for selection replace.
+- Replace selection: `IUIAutomationTextRange` has **no** Replace method (verified against the Win32 SDK; the .NET UIAutomationClient `TextPatternRange` likewise exposes none). Do not call it. The sole replace path is clipboard-paste over the selection: backup clipboard → SetClipboardData(result) → SendInput Ctrl+V (tagged with TOASTBAR_EXTRA_INFO) → restore backup. `ValuePattern.SetValue` replaces the whole field value and is not equivalent, so it is not used for selection replace.
 - **Biggest risk:** rust-windows UIAutomationClient bindings are less mature than .NET's wrapper. Must prototype in the first phase and verify against the real desktop.
 
 ### 5.5 Action executor (llm.rs + actions.rs)
 
 - Prompt = `PromptFormat.replace("{text}", selectedText)`.
 - CleanOutput → prepend system prompt "Return only the processed result. Do not include any explanation, preamble, commentary, or extra text."
-- Request: `{ model, system?, messages: [{role, content}], max_tokens: 2048 }`; headers: `Authorization: Bearer <key>`; `HTTP-Referer`, `X-Title: Orbital`.
+- Request: `{ model, system?, messages: [{role, content}], max_tokens: 2048 }`; headers: `Authorization: Bearer <key>`; `HTTP-Referer`, `X-Title: ToastBar`.
 - Timeout: 60 s; error mapping: timeout → "Request timed out after 60s"; network error; HTTP status + body error message (json `error.message` or truncated body).
 - Response: `choices[0].message.content` (string), or error.
 - Replace → clipboard fallback (see §5.4); Copy → clipboard; Popup → result tooltip window (placement per anchors).
@@ -201,7 +201,7 @@ fn classify(hwnd_class: &str, root_class: &str, process_name: &str,
 - Button gating: requires-write actions (Paste/Cut/SimulateKey/Replace) hidden when `!isEditable`; actions with `IsSelectionRequired` hidden when `!hasText`; developer notes: keep gating table in `actions.rs` (purer, testable).
 - Placement: above cursor (cursorX - width/2, cursorY - height - 8); clamp to work area (+4 margin); flip below if above is off-screen; DPI scaling via `CompositionTarget`-equivalent (Win32 `GetDpiForWindow` / `TransformFromDevice`).
 
-**Spike-verified overlay recipe (2026-11-30).** The `--overlay` child in `Orbital-spike` reproduced the pill successfully; port these details rather than re-deriving them:
+**Spike-verified overlay recipe (2026-11-30).** The `--overlay` child in `ToastBar-spike` reproduced the pill successfully; port these details rather than re-deriving them:
 
 - Window: `ViewportBuilder` with `with_decorations(false)`, `with_transparent(true)`, `with_always_on_top()`, `with_resizable(false)`, `with_inner_size(404, 48)`; `clear_color` = `[0,0,0,0]`. Set `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` and `DwmExtendFrameIntoClientArea` with all margins `-1` (kills the native shadow so only the painted glow remains).
 - Rounded hit region: `CreateRoundRectRgn` + `SetWindowRgn` applied from `App::ui` each frame. **Use physical pixels** — multiply logical size and radius by `GetDpiForWindow(hwnd)/96` (verified at 144 DPI → 1.5). Using logical values leaves an unpainted transparent rectangle that still swallows clicks. Verified with `WindowFromPoint`: pill centre resolves to the overlay; rounded corners resolve to the window beneath.
@@ -231,7 +231,7 @@ Parent process: tray icon + global hooks + polling loop. Overlay pill, settings 
 
 - NotifyIcon equivalent (tray-icon/muda): tooltip text, context menu (Settings, [Restart (vX.Y.Z)], Exit), balloon tip on update, double-click → Settings.
 - Theme-aware tray icon (light/dark).
-- Restart flow: on update offer → write temp flag (orbital-update-restart.flag) → start setup silently (/VERYSILENT /SUPPRESSMSGBOXES) → exit app; on plain restart → start exe → exit.
+- Restart flow: on update offer → write temp flag (toastbar-update-restart.flag) → start setup silently (/VERYSILENT /SUPPRESSMSGBOXES) → exit app; on plain restart → start exe → exit.
 
 ### 5.10 Sounds (sounds.rs)
 
@@ -250,8 +250,8 @@ Parent process: tray icon + global hooks + polling loop. Overlay pill, settings 
 
 ### 5.13 Update check (updates.rs)
 
-- GET https://api.github.com/repos/CrowKing63/Orbital/releases/latest
-- If prerelease → skip; parse tag_name (trim v), compare semver (current = assembly version string like "0.5.3"); find asset `Orbital-<version>-Setup.exe`; download to %TEMP%; store pending; balloon tip (8 s).
+- GET https://api.github.com/repos/CrowKing63/ToastBar/releases/latest
+- If prerelease → skip; parse tag_name (trim v), compare semver (current = assembly version string like "0.5.3"); find asset `ToastBar-<version>-Setup.exe`; download to %TEMP%; store pending; balloon tip (8 s).
 - Silent restart via Installer process; Inno Setup handles the rest.
 
 ## 6. Data Model (settings.json, keep compatible)
@@ -314,7 +314,7 @@ No real-desktop UI automation tests (same as current tests).
 - Install WH_MOUSE_LL hook + receive events in Rust with callback kept alive.
 - egui transparent topmost pill window rendering.
 - UIAutomationClient prototype: focused element, Edit/Document classification, GetSelection.
-- SendInput + ORBITAL_EXTRA_INFO pattern.
+- SendInput + TOASTBAR_EXTRA_INFO pattern.
 - Tray icon + context menu.
 - WPF→native equivalent verification.
 - Output: go/no-go decision for the Rust rewrite.
@@ -357,19 +357,19 @@ Spike source at `samples/rust-overlay-spike/` (single-file parent + egui overlay
 
 **Known gaps / open items**
 - ~~Full text extraction from UIA was blocked on raw `VARIANT` decoding.~~ **Resolved (2026-11-30):** use typed `IUIAutomationElement` property methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) and `IUIAutomationTextRange::GetText(-1)`; no manual `VARIANT` parsing needed.
-- ~~Real UIA selection flow not verified against a real editor.~~ **Resolved (2026-11-30):** synthetic Ctrl+A and double-click in Notepad produced the exact full-document text (`Orbital UIA spike proof text`) and the exact word (`Orbital`).
+- ~~Real UIA selection flow not verified against a real editor.~~ **Resolved (2026-11-30):** synthetic Ctrl+A and double-click in Notepad produced the exact full-document text (`ToastBar UIA spike proof text`) and the exact word (`ToastBar`).
 - egui `Frame` uses `corner_radius` in egui 0.37 (`CornerRadius::same`), not `Rounding`.
 - ~~Overlay is still a minimal skeleton — button layout, colors, drop shadows, rounded pill visual are not yet styled.~~ **Resolved (2026-11-30):** the overlay now renders the full pill — rounded region with click-through at the corners, lavender glow/border/dividers, 36 px buttons. See §5.6.
-- `SendInput` + `ORBITAL_EXTRA_INFO` marker path not yet verified (stuck on `CLIPBOARD_SHORTCUT_EXTRA_INFO` check).
+- `SendInput` + `TOASTBAR_EXTRA_INFO` marker path not yet verified (stuck on `CLIPBOARD_SHORTCUT_EXTRA_INFO` check).
 - ~~No clicking/keyboard simulation against a real window.~~ **Resolved (2026-11-30):** synthetic `SendInput` mouse/keyboard events reached the real editor and the global hooks; see §8.6.
 
-**Go/no-go gate**: **Green (2026-11-30)** — hooks, overlay, tray, UIA text extraction and real-window trigger→capture were verified end to end (§8.6). Phase 1 can start. Carry over the unverified `ORBITAL_EXTRA_INFO` SendInput marker and clipboard backup/restore into Phase 1; those belong to the action-executor work, not the gate.
+**Go/no-go gate**: **Green (2026-11-30)** — hooks, overlay, tray, UIA text extraction and real-window trigger→capture were verified end to end (§8.6). Phase 1 can start. Carry over the unverified `TOASTBAR_EXTRA_INFO` SendInput marker and clipboard backup/restore into Phase 1; those belong to the action-executor work, not the gate.
 
 ## 8.6 Real-window end-to-end verification (2026-11-30)
 
 Harness: `samples/rust-overlay-spike/tools/uia_e2e.py` (stdlib Python + `SendInput`, synthetic input against real Notepad). Run after `cargo build --release` in the spike folder: `python tools/uia_e2e.py`. It aborts instead of injecting input if the test Notepad is not foreground. Last run: **8/8 PASS**, repeated 3/3 runs after the 200 ms UIA delay fix.
 
-Verified chain: clipboard paste into Notepad → Ctrl+A → `KeyboardSelection` hook event → `capture()` reads `ControlType.Document` (50030), class `RichEditD2DPT`, `TextPattern` selection = `Orbital UIA spike proof text` and document range = the same string → synthetic double-click on the word `Orbital` → `DoubleClickIntermediate` + `DoubleClickRelease` → `capture()` reads selection = `Orbital`.
+Verified chain: clipboard paste into Notepad → Ctrl+A → `KeyboardSelection` hook event → `capture()` reads `ControlType.Document` (50030), class `RichEditD2DPT`, `TextPattern` selection = `ToastBar UIA spike proof text` and document range = the same string → synthetic double-click on the word `ToastBar` → `DoubleClickIntermediate` + `DoubleClickRelease` → `capture()` reads selection = `ToastBar`.
 
 Bugs found and fixed during the test:
 - Mouse-up cleared `chain_count`, so consecutive clicks could never reach chain 2/3. The chain now resets only on mouse-down when the click is outside the time/position window. A/B verified with TapKey stopped: reintroducing the reset makes the double-click trigger disappear (6/8), removing it restores the trigger (8/8).
@@ -380,7 +380,7 @@ Bugs found and fixed during the test:
 ## 11. Decision Log (append as decisions are made)
 
 - (2026-11-30) Global hooks: **stay** — text-field double-click, Ctrl+A, Shift+arrow keyboard selection all require WH_MOUSE_LL/WH_KEYBOARD_LL; RegisterHotKey alone cannot carry these. All trigger types share the hook-based path.
-- (2026-11-30) UI framework path: **egui throughout (Path A)** — MIT-licensed, no webview, single stack, uimideul-proven recipes for overlay pill, tray, child-process settings. Slint rejected (GPL/commercial license vs Orbital MIT); Iced/Dioxus/GPUI rejected (0.x, unproven for transparent overlay, little docs); Tauri rejected (adds webview dependency + dual stack).
+- (2026-11-30) UI framework path: **egui throughout (Path A)** — MIT-licensed, no webview, single stack, uimideul-proven recipes for overlay pill, tray, child-process settings. Slint rejected (GPL/commercial license vs ToastBar MIT); Iced/Dioxus/GPUI rejected (0.x, unproven for transparent overlay, little docs); Tauri rejected (adds webview dependency + dual stack).
 - (2026-11-30) Spike overlay accent: **lavender `#C4B5FD`** (user preference) overrides the WPF/web `#60A5FA` for the Rust spike only; do not change the shipped WPF/website tokens under this decision.
 - (2026-11-30) Overlay window shape: clip with a DPI-scaled `SetWindowRgn` rounded region so there is no rectangular click-catching layer around the pill; draw the border inside the region (`StrokeKind::Inside`, inset 2 px) so all four edges render at equal weight.
 - (2026-11-30) UIA property access: use typed `IUIAutomationElement` methods (`CurrentName`, `CurrentClassName`, `CurrentControlType`) instead of decoding `VARIANT` from `GetCurrentPropertyValue`; read selected text with `GetText(-1)` and fall back to `ValuePattern.CurrentValue` when the selection is empty.
@@ -394,10 +394,10 @@ Bugs found and fixed during the test:
 Phase 0 (spike), Phase 1 (core loop), Phase 2 (settings/LLM/popup/i18n/themes/sounds) and Phase 3 (updates/packaging) are implemented in the repository root. Each phase is a separate commit. `cargo build --release` and `cargo test` pass (22 tests).
 
 Phase 3 packaging details:
-- `scripts/Build-Installer.ps1` builds the Rust exe and feeds `publish/installer/` to the unchanged Inno Setup script; `scripts/Build-Portable.ps1` builds with `--features portable` and zips only `Orbital.exe`.
+- `scripts/Build-Installer.ps1` builds the Rust exe and feeds `publish/installer/` to the unchanged Inno Setup script; `scripts/Build-Portable.ps1` builds with `--features portable` and zips only `ToastBar.exe`.
 - `.github/workflows/release.yml` now uses `dtolnay/rust-toolchain@stable`, rewrites the version in `Cargo.toml` from the tag, and keeps the same release asset names.
-- Legacy `%APPDATA%/Orbit` → `%APPDATA%/Orbital` migration is implemented in `config::load`; portable settings live beside the exe via the `portable` feature.
-- Update check uses the GitHub latest-release API, skips prereleases, compares semver, downloads `Orbital-<version>-Setup.exe` to `%TEMP%`, updates the tray tooltip, and the tray "Restart (update)" item writes `%TEMP%/orbital-update-restart.flag` before a silent installer run.
+- Legacy `%APPDATA%/Orbit` → `%APPDATA%/ToastBar` migration is implemented in `config::load`; portable settings live beside the exe via the `portable` feature.
+- Update check uses the GitHub latest-release API, skips prereleases, compares semver, downloads `ToastBar-<version>-Setup.exe` to `%TEMP%`, updates the tray tooltip, and the tray "Restart (update)" item writes `%TEMP%/toastbar-update-restart.flag` before a silent installer run.
 
 Known deviations from the original spec:
 - `tray-icon` 0.26 has no balloon-tip API; an update is announced through the tray tooltip and menu instead of a balloon.

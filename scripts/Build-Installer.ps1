@@ -11,14 +11,14 @@ try {
     } else {
         $Version = '1.0.0'
     }
-    Write-Host "Building installer for Orbital v$Version" -ForegroundColor Cyan
+    Write-Host "Building installer for ToastBar v$Version" -ForegroundColor Cyan
 
     $publishDir = Join-Path $Root 'publish\installer'
     New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
     & cargo build --release --manifest-path (Join-Path $Root 'Cargo.toml')
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 
-    Copy-Item (Join-Path $Root 'target\release\Orbital.exe') $publishDir -Force
+    Copy-Item (Join-Path $Root 'target\release\ToastBar.exe') $publishDir -Force
 
     $iscc = $null
     $candidates = @(
@@ -33,12 +33,12 @@ try {
     }
 
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'dist') | Out-Null
-    & $iscc (Join-Path $Root 'installer\Orbital.iss') /DMyAppVersion=$Version
+    & $iscc (Join-Path $Root 'installer\ToastBar.iss') /DMyAppVersion=$Version
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed (exit $LASTEXITCODE)" }
 
     Write-Host ""
     Write-Host "Installer built successfully:" -ForegroundColor Green
-    Write-Host "  $(Join-Path $Root "dist\Orbital-$Version-Setup.exe")" -ForegroundColor Green
+    Write-Host "  $(Join-Path $Root "dist\ToastBar-$Version-Setup.exe")" -ForegroundColor Green
 }
 finally {
     Pop-Location

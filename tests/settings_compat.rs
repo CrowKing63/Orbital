@@ -1,4 +1,4 @@
-use orbital::config::{self, AppSettings};
+use toastbar::config::{self, AppSettings};
 
 #[test]
 fn installed_settings_file_deserializes() {

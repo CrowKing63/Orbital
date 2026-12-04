@@ -39,7 +39,7 @@ callers reinterpret them per trigger path. This produced several ad-hoc mechanis
 
 None of these are wrong individually; together they make the verdict hard to predict without
 reading all call sites (see `docs/popup-trigger-design.md` and
-`orbital-dev/references/ui-trigger-debugging.md`). One named classifier with one decision order
+`toastbar-dev/references/ui-trigger-debugging.md`). One named classifier with one decision order
 makes the behavior reviewable.
 
 ## 3. Guardrails
@@ -180,7 +180,7 @@ Ground truth must be measured, not inferred from code reading.
 - **Verdict tier**: `scripts/uia-probe.ps1` samples the `(case, isEditable, hasText)` verdict at
   the cursor while hovering/dragging. Use it for the control-type parent chain and fast-path hits.
 - **Selection tier**: a .NET 8 C# console probe using `System.Windows.Automation` (same stack as
-  Orbital) prints `FocusedElement.ControlType` and `TextPattern.GetSelection()` state. PowerShell
+  ToastBar) prints `FocusedElement.ControlType` and `TextPattern.GetSelection()` state. PowerShell
   5.1's UIA client cannot read TextPattern — a "no TP" result from it proves nothing.
 - Confirm zero build errors before running any probe; a stale binary silently runs old code.
 
@@ -199,7 +199,7 @@ Ground truth must be measured, not inferred from code reading.
 
 Regression gates: 80 ms throttle, 150 ms dismiss suppression, double-click bypass, and
 `_selectionCts` cancellation all still behave as documented in
-`orbital-dev/references/ui-trigger-debugging.md`.
+`toastbar-dev/references/ui-trigger-debugging.md`.
 
 ## 7. Files to change
 
@@ -248,5 +248,5 @@ up to ~200 ms before the popup appears.
 - Read-only keyboard selection classifies as B, not A.
 - Case B with no verified selection produces no popup.
 - Unsupported surfaces produce no popup; no new false positives on title bars or buttons.
-- `dotnet build` and `dotnet test Orbit.Tests/Orbital.Tests.csproj --configuration Release` pass.
+- `dotnet build` and `dotnet test Orbit.Tests/ToastBar.Tests.csproj --configuration Release` pass.
 - User manually verifies in a real app before any code commit (repo standing rule).

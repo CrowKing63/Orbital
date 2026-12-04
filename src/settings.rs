@@ -39,7 +39,7 @@ pub fn run() -> i32 {
     let options = eframe::NativeOptions {
         centered: true,
         viewport: ViewportBuilder::default()
-            .with_title("Orbital Settings")
+            .with_title("ToastBar Settings")
             .with_inner_size(egui::vec2(700.0 + SIDEBAR_W, 600.0))
             .with_min_inner_size(egui::vec2(560.0, 560.0))
             .with_icon(std::sync::Arc::new(egui::IconData {
@@ -50,7 +50,7 @@ pub fn run() -> i32 {
         ..Default::default()
     };
     let _ = eframe::run_native(
-        "Orbital",
+        "ToastBar",
         options,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             let mut fonts = FontDefinitions::default();
@@ -226,7 +226,7 @@ impl SettingsApp {
                 .circle_filled(dot_rect.center(), 13.0, pal.accent);
             ui.add_space(8.0);
             ui.label(
-                RichText::new("Orbital Settings")
+                RichText::new("ToastBar Settings")
                     .size(18.0)
                     .strong()
                     .color(pal.text),
@@ -258,7 +258,7 @@ impl SettingsApp {
                     RichText::new(github_label)
                         .size(13.0)
                         .color(pal.accent_text),
-                    "https://github.com/CrowKing63/Orbital",
+                    "https://github.com/CrowKing63/ToastBar",
                 );
                 if !self.status.is_empty() {
                     let status_color = self.status_color();

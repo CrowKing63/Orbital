@@ -18,11 +18,11 @@ Insert a new `## How It Works` section with the following content:
 ```markdown
 ## How It Works
 
-Orbital watches your mouse globally and shows a floating action bar above your cursor in two situations:
+ToastBar watches your mouse globally and shows a floating action bar above your cursor in two situations:
 
 | Trigger | How to activate |
 |---------|----------------|
-| **Text selection** | Click and drag to select text anywhere on screen. When you release the mouse button, Orbital reads the selection and shows the action bar. |
+| **Text selection** | Click and drag to select text anywhere on screen. When you release the mouse button, ToastBar reads the selection and shows the action bar. |
 | **Long press** | Hold the left mouse button (≥ 300 ms) without dragging in a text field. The action bar appears with clipboard/paste actions available. |
 
 Click any action button to run it. Click anywhere else to dismiss.
@@ -56,9 +56,9 @@ and the button row becomes row 5):
         Popup triggers: drag to select text, or hold left button (≥ 300 ms) in a text field.
     </TextBlock>
     <TextBlock FontSize="10">
-        <Hyperlink NavigateUri="https://github.com/CrowKing63/Orbital"
+        <Hyperlink NavigateUri="https://github.com/CrowKing63/ToastBar"
                    RequestNavigate="Hyperlink_RequestNavigate">
-            GitHub — CrowKing63/Orbital
+            GitHub — CrowKing63/ToastBar
         </Hyperlink>
     </TextBlock>
 </StackPanel>
@@ -99,5 +99,5 @@ using System.Windows.Navigation;
 
 - [ ] README renders correctly with the new section (view in GitHub or a Markdown previewer)
 - [ ] Settings window shows the description text and hyperlink at the bottom
-- [ ] Clicking the hyperlink opens `https://github.com/CrowKing63/Orbital` in the default browser
+- [ ] Clicking the hyperlink opens `https://github.com/CrowKing63/ToastBar` in the default browser
 - [ ] `dotnet build` succeeds with no errors

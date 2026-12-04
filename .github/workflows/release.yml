@@ -47,12 +47,12 @@ jobs:
           cargo build --release --manifest-path Cargo.toml
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
           New-Item -ItemType Directory -Force -Path publish/installer | Out-Null
-          Copy-Item target/release/Orbital.exe publish/installer/
+          Copy-Item target/release/ToastBar.exe publish/installer/
 
       - name: Compile installer with Inno Setup
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
         with:
-          path: installer/Orbital.iss
+          path: installer/ToastBar.iss
           options: /DMyAppVersion=${{ steps.version.outputs.version }}
 
       - name: Build portable binary
@@ -65,11 +65,11 @@ jobs:
         shell: pwsh
         run: |
           $ver = '${{ steps.version.outputs.version }}'
-          $folder = "Orbital-$ver"
+          $folder = "ToastBar-$ver"
           $staging = "publish/staging/$folder"
           New-Item -ItemType Directory -Force -Path $staging | Out-Null
-          Copy-Item target-portable/release/Orbital.exe $staging
-          Compress-Archive -Path $staging -DestinationPath "dist/Orbital-$ver-Portable.zip"
+          Copy-Item target-portable/release/ToastBar.exe $staging
+          Compress-Archive -Path $staging -DestinationPath "dist/ToastBar-$ver-Portable.zip"
 
       - name: Build MSIX package (workflow artifact, not a release asset)
         shell: pwsh
@@ -98,13 +98,13 @@ jobs:
           $cert = New-SelfSignedCertificate -Type Custom `
             -Subject 'CN=CrowKing63, O=CrowKing63, L=Seoul, C=KR' `
             -KeyUsage DigitalSignature `
-            -FriendlyName 'Orbital MSIX (self-signed, CI)' `
+            -FriendlyName 'ToastBar MSIX (self-signed, CI)' `
             -CertStoreLocation 'Cert:\CurrentUser\My' `
             -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 
           $stage = Join-Path $env:RUNNER_TEMP 'msix-stage'
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item target/release/Orbital.exe $stage
+          Copy-Item target/release/ToastBar.exe $stage
           Copy-Item msix/Assets $stage -Recurse
           $msixVer = (($ver -split '-')[0]) + '.0'
           $manifest = Get-Content msix/AppxManifest.xml -Raw
@@ -114,22 +114,22 @@ jobs:
 
           $msixDir = Join-Path (Get-Location).Path 'msix-dist'
           New-Item -ItemType Directory -Force -Path $msixDir | Out-Null
-          $msix = Join-Path $msixDir "Orbital-$ver.msix"
+          $msix = Join-Path $msixDir "ToastBar-$ver.msix"
           & $makeappx pack /d $stage /p $msix
           if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed ($LASTEXITCODE)" }
-          $pfx = Join-Path $env:RUNNER_TEMP 'orbital-msix.pfx'
-          $securePwd = ConvertTo-SecureString -String 'orbital-ci' -Force -AsPlainText
+          $pfx = Join-Path $env:RUNNER_TEMP 'toastbar-msix.pfx'
+          $securePwd = ConvertTo-SecureString -String 'toastbar-ci' -Force -AsPlainText
           Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $securePwd | Out-Null
-          & $signtool sign /fd SHA256 /f $pfx /p 'orbital-ci' /d 'Orbital' $msix
+          & $signtool sign /fd SHA256 /f $pfx /p 'toastbar-ci' /d 'ToastBar' $msix
           if ($LASTEXITCODE -ne 0) { throw "signtool sign failed ($LASTEXITCODE)" }
-          Move-Item $pfx (Join-Path $msixDir "Orbital-$ver-cert.pfx")
+          Move-Item $pfx (Join-Path $msixDir "ToastBar-$ver-cert.pfx")
           Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force
           Get-Item $msix | Format-List Name, Length
 
       - name: Upload MSIX artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Orbital-${{ steps.version.outputs.tag }}-msix
+          name: ToastBar-${{ steps.version.outputs.tag }}-msix
           path: msix-dist/*
           retention-days: 30
 
@@ -165,10 +165,10 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Orbital ${{ steps.version.outputs.tag }}
+          name: ToastBar ${{ steps.version.outputs.tag }}
           prerelease: ${{ steps.version.outputs.prerelease }}
           generate_release_notes: true
           fail_on_unmatched_files: false
           files: |
-            dist/Orbital-*-Setup.exe
-            dist/Orbital-*-Portable.zip
+            dist/ToastBar-*-Setup.exe
+            dist/ToastBar-*-Portable.zip

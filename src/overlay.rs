@@ -80,7 +80,7 @@ pub fn run_overlay(state: OverlayState, dismiss_path: std::path::PathBuf) -> i32
         state.width, state.buttons.len(), dismiss_path.exists()
     ));
     let vb = ViewportBuilder::default()
-        .with_title("Orbital action bar")
+        .with_title("ToastBar action bar")
         .with_decorations(false)
         .with_transparent(true)
         .with_always_on_top()
@@ -97,7 +97,7 @@ pub fn run_overlay(state: OverlayState, dismiss_path: std::path::PathBuf) -> i32
     let exit_code = std::sync::Arc::new(std::sync::Mutex::new(0i32));
     let app = OverlayApp::new(state, dismiss_path, exit_code.clone());
     let _ = eframe::run_native(
-        "orbital-overlay",
+        "toastbar-overlay",
         opts,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             let mut fonts = FontDefinitions::default();

@@ -1,4 +1,4 @@
-# Orbital Session Work Orders
+# ToastBar Session Work Orders
 
 This document turns the audit report into session-sized work packets.
 Each packet is designed to be:
@@ -62,9 +62,9 @@ Why this exists:
 
 Likely files:
 
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs)
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs)
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs)
 
 Required work:
 
@@ -114,12 +114,12 @@ Why this exists:
 
 Likely files:
 
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs)
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs)
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs)
-- [ActionEditDialog.xaml](C:/Users/CrowKing63/Developments/Orbital/ActionEditDialog.xaml)
-- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/ActionEditDialog.xaml.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs)
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs)
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs)
+- [ActionEditDialog.xaml](C:/Users/CrowKing63/Developments/ToastBar/ActionEditDialog.xaml)
+- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/ActionEditDialog.xaml.cs)
 
 Required work:
 
@@ -165,13 +165,13 @@ Keep the radial menu and result tooltip on the correct monitor with correct boun
 Why this exists:
 
 - Current placement logic uses `SystemParameters.WorkArea`, which maps poorly to multi-monitor behavior.
-- The core UX of Orbital depends on cursor-proximate display.
+- The core UX of ToastBar depends on cursor-proximate display.
 
 Likely files:
 
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs)
-- [ResultTooltipWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/ResultTooltipWindow.xaml.cs)
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs)
+- [ResultTooltipWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/ResultTooltipWindow.xaml.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
 
 Required work:
 
@@ -220,8 +220,8 @@ Why this exists:
 
 Likely files:
 
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs)
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
 
 Required work:
 
@@ -271,9 +271,9 @@ Why this exists:
 
 Likely files:
 
-- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/Orbital/ClipboardHelper.cs)
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs)
+- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/ToastBar/ClipboardHelper.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs)
 
 Required work:
 
@@ -323,9 +323,9 @@ Why this exists:
 
 Likely files:
 
-- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml.cs)
-- [SettingsWindow.xaml](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml)
-- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/ActionEditDialog.xaml.cs)
+- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml.cs)
+- [SettingsWindow.xaml](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml)
+- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/ActionEditDialog.xaml.cs)
 
 Required work:
 
@@ -374,8 +374,8 @@ Why this exists:
 
 Likely files:
 
-- [SystemHookManager.cs](C:/Users/CrowKing63/Developments/Orbital/SystemHookManager.cs)
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
+- [SystemHookManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SystemHookManager.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
 
 Required work:
 
@@ -425,8 +425,8 @@ Why this exists:
 
 Likely files:
 
-- [LlmApiService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/LlmApiService.cs)
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs)
+- [LlmApiService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/LlmApiService.cs)
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs)
 
 Required work:
 
@@ -475,9 +475,9 @@ Why this exists:
 
 Likely files:
 
-- [Orbit.csproj](C:/Users/CrowKing63/Developments/Orbital/Orbit.csproj)
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs)
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs)
+- [Orbit.csproj](C:/Users/CrowKing63/Developments/ToastBar/Orbit.csproj)
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs)
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs)
 - any new test project files you add
 
 Required work:
@@ -527,7 +527,7 @@ Why this exists:
 
 Likely files:
 
-- [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/Orbital/.github/workflows/build.yml)
+- [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/ToastBar/.github/workflows/build.yml)
 - any new test project files already present in the repo
 
 Required work:
@@ -577,11 +577,11 @@ Why this exists:
 
 Likely files:
 
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs)
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs)
-- [ActionEditDialog.xaml](C:/Users/CrowKing63/Developments/Orbital/ActionEditDialog.xaml)
-- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/ActionEditDialog.xaml.cs)
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs)
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs)
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs)
+- [ActionEditDialog.xaml](C:/Users/CrowKing63/Developments/ToastBar/ActionEditDialog.xaml)
+- [ActionEditDialog.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/ActionEditDialog.xaml.cs)
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs)
 
 Required work:
 
@@ -629,9 +629,9 @@ Why this exists:
 
 Likely files:
 
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs)
-- [SettingsWindow.xaml](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml)
-- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml.cs)
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs)
+- [SettingsWindow.xaml](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml)
+- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml.cs)
 
 Required work:
 

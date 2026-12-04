@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use orbital::{
+use toastbar::{
     actions, automation, clipboard, config, dpapi, hooks, i18n, llm, overlay, popup, processing,
     settings, sounds, trace, tray, triggers, updates,
 };
@@ -100,11 +100,11 @@ fn run_parent() {
     };
 
     let pid = std::process::id();
-    let state_path = std::env::temp_dir().join(format!("orbital-overlay-state-{pid}.json"));
-    let dismiss_path = std::env::temp_dir().join(format!("orbital-overlay-dismiss-{pid}.flag"));
-    let popup_state_path = std::env::temp_dir().join(format!("orbital-popup-state-{pid}.json"));
-    let processing_state_path = std::env::temp_dir().join(format!("orbital-processing-state-{pid}.json"));
-    let processing_dismiss_path = std::env::temp_dir().join(format!("orbital-processing-dismiss-{pid}.flag"));
+    let state_path = std::env::temp_dir().join(format!("toastbar-overlay-state-{pid}.json"));
+    let dismiss_path = std::env::temp_dir().join(format!("toastbar-overlay-dismiss-{pid}.flag"));
+    let popup_state_path = std::env::temp_dir().join(format!("toastbar-popup-state-{pid}.json"));
+    let processing_state_path = std::env::temp_dir().join(format!("toastbar-processing-state-{pid}.json"));
+    let processing_dismiss_path = std::env::temp_dir().join(format!("toastbar-processing-dismiss-{pid}.flag"));
     let (llm_tx, llm_rx) = std::sync::mpsc::channel::<LlmOutcome>();
     let (update_tx, update_rx) = std::sync::mpsc::channel::<Option<updates::PendingUpdate>>();
     std::thread::spawn(move || {
@@ -131,7 +131,7 @@ fn run_parent() {
             if let Some(update) = result {
                 trace::log(format!("update available: {}", update.version));
                 if let Some(icon) = tray_icon.as_ref() {
-                    let _ = icon.set_tooltip(Some(format!("Orbital - update v{}", update.version)));
+                    let _ = icon.set_tooltip(Some(format!("ToastBar - update v{}", update.version)));
                 }
                 pending_update = Some(update);
             }
@@ -1132,7 +1132,7 @@ fn overlay_rect() -> Option<RECT> {
     let hwnd = unsafe {
         windows::Win32::UI::WindowsAndMessaging::FindWindowW(
             windows::core::PCWSTR::null(),
-            windows::core::w!("Orbital action bar"),
+            windows::core::w!("ToastBar action bar"),
         )
     }
     .ok()?;

@@ -189,7 +189,7 @@ pub fn work_area() -> RectData {
 
 pub fn run(state: PopupState) {
     let vb = ViewportBuilder::default()
-        .with_title("Orbital result")
+        .with_title("ToastBar result")
         .with_decorations(false)
         .with_transparent(true)
         .with_always_on_top()
@@ -210,7 +210,7 @@ pub fn run(state: PopupState) {
         pal,
     };
     let _ = eframe::run_native(
-        "orbital-popup",
+        "toastbar-popup",
         options,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             let mut app = app;

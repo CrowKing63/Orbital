@@ -32,10 +32,10 @@ u.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
 u.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint64, ctypes.c_int64]
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(BASE, 'target', 'release', 'Orbital.exe')
-LOG = os.path.join(tempfile.gettempdir(), 'orbital-phase1.log')
-DOC = os.path.join(tempfile.gettempdir(), 'orbital-phase1-%d.txt' % int(time.time()))
-TEXT = 'Orbital phase one proof text'
+APP = os.path.join(BASE, 'target', 'release', 'ToastBar.exe')
+LOG = os.path.join(tempfile.gettempdir(), 'toastbar-phase1.log')
+DOC = os.path.join(tempfile.gettempdir(), 'toastbar-phase1-%d.txt' % int(time.time()))
+TEXT = 'ToastBar phase one proof text'
 SW, SH = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
 
 def send(inp):
@@ -144,13 +144,13 @@ def check(name, ok, detail=''):
     results.append(ok)
     print(('PASS' if ok else 'FAIL'), name, detail)
 
-subprocess.run('taskkill /F /IM Orbital.exe /T', capture_output=True, shell=True)
+subprocess.run('taskkill /F /IM ToastBar.exe /T', capture_output=True, shell=True)
 close_notepad()
 time.sleep(0.4)
 if os.path.exists(LOG):
     os.remove(LOG)
 env = os.environ.copy()
-env['ORBITAL_LOG'] = LOG
+env['TOASTBAR_LOG'] = LOG
 parent = subprocess.Popen([APP], cwd=os.path.dirname(APP), env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 check('parent hooks installed', bool(wait_for(lambda: 'hooks installed' in readlog())))
@@ -193,7 +193,7 @@ before = len([line for line in readlog().splitlines() if 'decision=' in line])
 tap(r.l + 70, r.t + 153)
 time.sleep(0.15)
 tap(r.l + 70, r.t + 153)
-overlay = wait_for(lambda: next((h for h, c, t in windows() if t == 'Orbital action bar'), None))
+overlay = wait_for(lambda: next((h for h, c, t in windows() if t == 'ToastBar action bar'), None))
 check('overlay spawned on double-click', overlay is not None)
 check('trigger logged', any('DoubleClickRelease' in line for line in readlog().splitlines()))
 decisions = [line for line in readlog().splitlines() if 'decision=' in line]
@@ -211,7 +211,7 @@ if overlay:
         hex(overlay or 0), ov.l, ov.t, ov.r, ov.b,
         u.IsWindowVisible(overlay), classname(overlay), otitle.value))
     for h, c, t in windows():
-        if 'orbital' in t.lower() or 'egui' in c.lower() or 'winit' in c.lower():
+        if 'toastbar' in t.lower() or 'egui' in c.lower() or 'winit' in c.lower():
             rr = RECT(); u.GetWindowRect(h, ctypes.byref(rr))
             print('WINDOW', hex(h or 0), c, repr(t), (rr.l, rr.t, rr.r, rr.b), u.IsWindowVisible(h))
     tap(ov.l + 120, (ov.t + ov.b) // 2)
@@ -219,7 +219,7 @@ if overlay:
 
 clip = subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-Clipboard -Raw'],
                       capture_output=True).stdout.decode('utf-8', 'replace').strip()
-check('copy action wrote selection', clip == 'Orbital', 'clipboard=' + repr(clip))
+check('copy action wrote selection', clip == 'ToastBar', 'clipboard=' + repr(clip))
 check('action execution logged', any('executed Copy ok=true' in line for line in readlog().splitlines()))
 
 u.PostMessageW(np, 0x0010, 0, 0)
@@ -244,7 +244,7 @@ for h, c, t in windows():
                 break
         break
 
-subprocess.run('taskkill /F /IM Orbital.exe /T', capture_output=True, shell=True)
+subprocess.run('taskkill /F /IM ToastBar.exe /T', capture_output=True, shell=True)
 time.sleep(0.3)
 passed = sum(results)
 print('RESULT: %d/%d passed' % (passed, len(results)))

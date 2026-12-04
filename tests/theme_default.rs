@@ -1,4 +1,4 @@
-use orbital::config::{AppSettings, Theme};
+use toastbar::config::{AppSettings, Theme};
 
 #[test]
 fn missing_theme_key_defaults_to_system() {

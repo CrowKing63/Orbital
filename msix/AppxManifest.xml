@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Orbital MSIX package manifest.
+  ToastBar MSIX package manifest.
   The CI release workflow rewrites two placeholders at build time:
     Publisher="CN=REPLACE_ME"  -> the subject DN of the self-signed code-signing
                                   certificate generated for the run (New-SelfSignedCertificate
@@ -16,12 +16,12 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="CrowKing63.Orbital"
+    Name="CrowKing63.ToastBar"
     Publisher="CN=REPLACE_ME"
     Version="0.0.0.0" />
 
   <Properties>
-    <DisplayName>Orbital</DisplayName>
+    <DisplayName>ToastBar</DisplayName>
     <PublisherDisplayName>CrowKing63</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -35,9 +35,9 @@
   </Resources>
 
   <Applications>
-    <Application Id="Orbital" Executable="Orbital.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="ToastBar" Executable="ToastBar.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Orbital"
+        DisplayName="ToastBar"
         Description="AI action bar for selected text"
         BackgroundColor="#11131B"
         Square150x150Logo="Assets\Square150x150Logo.png"

@@ -1,8 +1,8 @@
-use orbital::config::PopupPlacementMode;
-use orbital::dpapi;
-use orbital::llm::{self, LlmRequest};
-use orbital::popup::{self, RectData};
-use orbital::sounds::{self, SoundKind};
+use toastbar::config::PopupPlacementMode;
+use toastbar::dpapi;
+use toastbar::llm::{self, LlmRequest};
+use toastbar::popup::{self, RectData};
+use toastbar::sounds::{self, SoundKind};
 
 fn work(w: i32, h: i32) -> RectData {
     RectData { left: 0, top: 0, right: w, bottom: h }

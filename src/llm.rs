@@ -35,8 +35,8 @@ pub fn call(request: &LlmRequest) -> Result<String, String> {
     let response = client
         .post(endpoint(&request.base_url))
         .header("Authorization", format!("Bearer {}", request.api_key))
-        .header("HTTP-Referer", "https://github.com/CrowKing63/Orbital")
-        .header("X-Title", "Orbital")
+        .header("HTTP-Referer", "https://github.com/CrowKing63/ToastBar")
+        .header("X-Title", "ToastBar")
         .json(&request_body(request))
         .send()
         .map_err(|e| {

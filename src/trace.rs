@@ -5,13 +5,13 @@ use std::sync::Once;
 static INIT: Once = Once::new();
 
 fn log_path() -> Option<std::path::PathBuf> {
-    std::env::var("ORBITAL_LOG")
+    std::env::var("TOASTBAR_LOG")
         .ok()
         .map(std::path::PathBuf::from)
         .or_else(|| {
             std::env::current_exe()
                 .ok()
-                .and_then(|p| p.parent().map(|d| d.join("orbital.log")))
+                .and_then(|p| p.parent().map(|d| d.join("toastbar.log")))
         })
 }
 

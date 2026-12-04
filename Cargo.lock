@@ -2227,23 +2227,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orbital"
-version = "0.6.2"
-dependencies = [
- "base64 0.22.1",
- "eframe",
- "egui",
- "raw-window-handle",
- "reqwest",
- "serde",
- "serde_json",
- "tray-icon",
- "windows",
- "winit",
- "winres",
-]
-
-[[package]]
 name = "pango"
 version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3186,6 +3169,23 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "toastbar"
+version = "0.6.3"
+dependencies = [
+ "base64 0.22.1",
+ "eframe",
+ "egui",
+ "raw-window-handle",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tray-icon",
+ "windows",
+ "winit",
+ "winres",
+]
 
 [[package]]
 name = "tokio"

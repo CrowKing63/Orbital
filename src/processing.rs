@@ -64,7 +64,7 @@ mod win32_dwm {
 
 pub fn run_processing(state: ProcessingState, dismiss_path: std::path::PathBuf) {
     let vb = ViewportBuilder::default()
-        .with_title("Orbital processing")
+        .with_title("ToastBar processing")
         .with_decorations(false)
         .with_transparent(true)
         .with_always_on_top()
@@ -80,7 +80,7 @@ pub fn run_processing(state: ProcessingState, dismiss_path: std::path::PathBuf) 
 
     let app = ProcessingApp::new(state, dismiss_path);
     let _ = eframe::run_native(
-        "orbital-processing",
+        "toastbar-processing",
         opts,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             let mut app = app;

@@ -23,7 +23,7 @@ pub fn build() -> Result<TrayIcon, String> {
 
     TrayIconBuilder::new()
         .with_icon(make_icon()?)
-        .with_tooltip("Orbital")
+        .with_tooltip("ToastBar")
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false)
         .with_menu_on_right_click(true)

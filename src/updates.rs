@@ -33,7 +33,7 @@ pub fn tag_version(tag: &str) -> Option<String> {
 
 pub fn find_setup_asset_url(release: &Value, version: &str) -> Option<String> {
     let assets = release.get("assets")?.as_array()?;
-    let target = format!("Orbital-{version}-Setup.exe");
+    let target = format!("ToastBar-{version}-Setup.exe");
     assets
         .iter()
         .find(|asset| asset.get("name").and_then(|n| n.as_str()) == Some(target.as_str()))
@@ -48,8 +48,8 @@ pub fn check(current: &str) -> Option<PendingUpdate> {
         .build()
         .ok()?;
     let response = client
-        .get("https://api.github.com/repos/CrowKing63/Orbital/releases/latest")
-        .header("User-Agent", "Orbital")
+        .get("https://api.github.com/repos/CrowKing63/ToastBar/releases/latest")
+        .header("User-Agent", "ToastBar")
         .send()
         .ok()?;
     let release: Value = response.json().ok()?;
@@ -63,7 +63,7 @@ pub fn check(current: &str) -> Option<PendingUpdate> {
     }
     let url = find_setup_asset_url(&release, &version)?;
     let bytes = client.get(url).send().ok()?.bytes().ok()?;
-    let path = std::env::temp_dir().join(format!("Orbital-{version}-Setup.exe"));
+    let path = std::env::temp_dir().join(format!("ToastBar-{version}-Setup.exe"));
     std::fs::write(&path, &bytes).ok()?;
     Some(PendingUpdate {
         version,
@@ -72,7 +72,7 @@ pub fn check(current: &str) -> Option<PendingUpdate> {
 }
 
 pub fn apply(update: &PendingUpdate) -> bool {
-    let flag = std::env::temp_dir().join("orbital-update-restart.flag");
+    let flag = std::env::temp_dir().join("toastbar-update-restart.flag");
     if std::fs::write(&flag, b"1").is_err() {
         return false;
     }

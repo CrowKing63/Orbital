@@ -13,7 +13,7 @@ When adding a new `ActionType`, **all** files below must be modified. Missing an
 | 6a | `ActionEditDialog.xaml` | Add `<ComboBoxItem Tag="YourType" Content="{DynamicResource Str_ActionYourType}" .../>` to `ResultActionBox` ComboBox — **missing this causes preset import to fall back to index 0 (Replace), pasting clipboard content as a bug** |
 | 6b | `Strings/Strings.*.xaml` | Add `Str_ActionYourType` + `Str_ActionYourTypeTooltip` to **all 10 language files** (en, ko, de, fr, es, ja, zh, ru, it, pt) |
 | 7 | `README.md` | Add new row to Action Types table |
-| 8 | `Orbital.csproj` | Bump version patch (e.g. 0.2.5 → 0.2.6) |
+| 8 | `ToastBar.csproj` | Bump version patch (e.g. 0.2.5 → 0.2.6) |
 
 ## requiresWrite flag
 

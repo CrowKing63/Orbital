@@ -5,14 +5,14 @@
 
 ## Goal
 
-The portable release zip currently dumps every DLL alongside `Orbital.exe`.
+The portable release zip currently dumps every DLL alongside `ToastBar.exe`.
 Switch both portable and installer builds to **single-file publish** so all
 managed DLLs are bundled into the exe, resulting in clean release artifacts.
 
 Expected portable zip layout after fix:
 ```
-Orbital-x.y.z/
-  Orbital.exe        ← single self-contained exe (~120 MB)
+ToastBar-x.y.z/
+  ToastBar.exe        ← single self-contained exe (~120 MB)
   Cleanup.cmd
 ```
 
@@ -64,27 +64,27 @@ Open `Properties/PublishProfiles/installer.pubxml` and add the same line:
 
 Find the step named **"Package portable zip"** in `.github/workflows/release.yml`
 (around line 66). Replace the `Copy-Item publish/portable/*` line so it copies
-only `Orbital.exe` and `Cleanup.cmd`:
+only `ToastBar.exe` and `Cleanup.cmd`:
 
 ```yaml
 - name: Package portable zip
   shell: pwsh
   run: |
     $ver = '${{ steps.version.outputs.version }}'
-    $folder = "Orbital-$ver"
+    $folder = "ToastBar-$ver"
     $staging = "publish/staging/$folder"
     New-Item -ItemType Directory -Force -Path $staging | Out-Null
-    Copy-Item publish/portable/Orbital.exe $staging
+    Copy-Item publish/portable/ToastBar.exe $staging
     Copy-Item portable/Cleanup.cmd $staging
-    Compress-Archive -Path "publish/staging/$folder" -DestinationPath "dist/Orbital-$ver-Portable.zip"
+    Compress-Archive -Path "publish/staging/$folder" -DestinationPath "dist/ToastBar-$ver-Portable.zip"
 ```
 
 ## Verification Checklist
 
-- [ ] `dotnet publish Orbital.csproj /p:PublishProfile=portable -c Release` produces only `Orbital.exe` (+ `Orbital.pdb` optionally) in `publish/portable/`
-- [ ] `dotnet publish Orbital.csproj /p:PublishProfile=installer -c Release` produces only `Orbital.exe` in `publish/installer/`
-- [ ] The resulting zip contains exactly `Orbital.exe` and `Cleanup.cmd`
-- [ ] `Orbital.exe` runs correctly after extraction
+- [ ] `dotnet publish ToastBar.csproj /p:PublishProfile=portable -c Release` produces only `ToastBar.exe` (+ `ToastBar.pdb` optionally) in `publish/portable/`
+- [ ] `dotnet publish ToastBar.csproj /p:PublishProfile=installer -c Release` produces only `ToastBar.exe` in `publish/installer/`
+- [ ] The resulting zip contains exactly `ToastBar.exe` and `Cleanup.cmd`
+- [ ] `ToastBar.exe` runs correctly after extraction
 
 ## Notes
 

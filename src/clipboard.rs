@@ -8,7 +8,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
 };
 
-use crate::hooks::ORBITAL_EXTRA_INFO;
+use crate::hooks::TOASTBAR_EXTRA_INFO;
 
 fn key_event(vk: u16, up: bool) -> INPUT {
     INPUT {
@@ -19,7 +19,7 @@ fn key_event(vk: u16, up: bool) -> INPUT {
                 wScan: 0,
                 dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() },
                 time: 0,
-                dwExtraInfo: ORBITAL_EXTRA_INFO,
+                dwExtraInfo: TOASTBAR_EXTRA_INFO,
             },
         },
     }

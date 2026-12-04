@@ -55,8 +55,8 @@ D7 — **No new settings knob.** The processing pill always shows for LLM action
   spinner animated via `request_repaint_after(50ms)`.
 - `src/main.rs`:
   - `main()` arg parse: `--processing` mode (read state, run, exit with 0).
-  - `execute()`: in the LLM branch, write `orbital-processing-state-<pid>.json` + spawn
-    `--processing` with a new `orbital-processing-dismiss-<pid>.flag`; store the child
+  - `execute()`: in the LLM branch, write `toastbar-processing-state-<pid>.json` + spawn
+    `--processing` with a new `toastbar-processing-dismiss-<pid>.flag`; store the child
     in the caller. `execute` currently returns one `bool`; extend the signature/struct
     to also yield the pill child (or take `&mut Option<Child>`).
   - `llm_rx` drain loop: on outcome → write pill dismiss flag if pill is still running,
@@ -78,7 +78,7 @@ D7 — **No new settings knob.** The processing pill always shows for LLM action
 
 - `cargo check --all-targets` + `cargo test`.
 - `python tools/check_comments.py`.
-- Build `target/debug/Orbital.exe`; ask the user to verify manually: click an AI
+- Build `target/debug/ToastBar.exe`; ask the user to verify manually: click an AI
   action on a selection, see the pill, wait for the popup; force a failure (bad API
   key or URL) and confirm the error popup appears (and success sound is NOT played
   on failure).

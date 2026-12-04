@@ -1,20 +1,20 @@
-# <img src="docs/assets/icon-concepts/icon3c-2-256.png" width="28" valign="middle"/> Orbital
+# <img src="docs/assets/icon-concepts/icon3c-2-256.png" width="28" valign="middle"/> ToastBar
 
 **A free, open-source alternative to Snipdo for Windows.**
 
-Orbital is a lightweight Windows tray app that pops up an AI-powered action bar whenever you select text, letting you translate, summarize, rewrite, search, or run any custom prompt in one click, right where you're working.
+ToastBar is a lightweight Windows tray app that pops up an AI-powered action bar whenever you select text, letting you translate, summarize, rewrite, search, or run any custom prompt in one click, right where you're working.
 
 ---
 
 ## How It Works
 
-Orbital watches your mouse and keyboard globally and shows a floating action bar above your cursor whenever text is selected.
+ToastBar watches your mouse and keyboard globally and shows a floating action bar above your cursor whenever text is selected.
 
 | Trigger | How to activate |
 |---------|----------------|
-| **Mouse drag** | Click and drag to select text anywhere on screen. When you release the mouse button, Orbital reads the selection and shows the action bar. |
-| **Double-click** | Double-click a word in a text field. Orbital detects the word selection and shows the action bar. |
-| **Keyboard selection** | Select text with **Shift + arrow keys**, **Shift + Home/End/Page Up/Down**, or **Ctrl+A**. Orbital shows the action bar when you release Shift. |
+| **Mouse drag** | Click and drag to select text anywhere on screen. When you release the mouse button, ToastBar reads the selection and shows the action bar. |
+| **Double-click** | Double-click a word in a text field. ToastBar detects the word selection and shows the action bar. |
+| **Keyboard selection** | Select text with **Shift + arrow keys**, **Shift + Home/End/Page Up/Down**, or **Ctrl+A**. ToastBar shows the action bar when you release Shift. |
 | **Custom hotkey** | Press your configured shortcut (set in Settings) to trigger the bar for whatever text is currently selected. |
 | **Long press** | Hold the left mouse button (300 ms or more) without dragging in a text field. The action bar appears with clipboard/paste actions available. |
 
@@ -24,11 +24,11 @@ The triggers can be toggled one by one in Settings. Actions are filtered at runt
 
 ---
 
-## Why Orbital?
+## Why ToastBar?
 
-[Snipdo](https://snipdo-app.com/) pioneered the idea of a floating toolbar on text selection, but it's **subscription-only**. Orbital is the free, open-source answer:
+[Snipdo](https://snipdo-app.com/) pioneered the idea of a floating toolbar on text selection, but it's **subscription-only**. ToastBar is the free, open-source answer:
 
-| | Orbital | Snipdo |
+| | ToastBar | Snipdo |
 |---|---|---|
 | Price | **Free** | Subscription |
 | Source | **Open source** (MIT) | Closed |
@@ -62,7 +62,7 @@ The triggers can be toggled one by one in Settings. Actions are filtered at runt
 
 > Select text -> action bar appears above cursor -> click an action
 
-![Orbital Demo](docs/assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
+![ToastBar Demo](docs/assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
 
 ---
 
@@ -76,14 +76,14 @@ The triggers can be toggled one by one in Settings. Actions are filtered at runt
 
 Grab the latest release from the [Releases](../../releases) page.
 
-- **Installer**: Run `Orbital-<version>-Setup.exe` - installs per-user to `%LocalAppData%\Orbital` with an uninstaller. The app checks for new releases on startup and can update itself silently (no restart prompt, no UAC).
-- **Portable**: Extract the zip and run `Orbital.exe` directly - no installation required. Settings (`settings.json`) are stored in the same folder as the executable, so deleting the folder removes the app and all of its settings.
+- **Installer**: Run `ToastBar-<version>-Setup.exe` - installs per-user to `%LocalAppData%\ToastBar` with an uninstaller. The app checks for new releases on startup and can update itself silently (no restart prompt, no UAC).
+- **Portable**: Extract the zip and run `ToastBar.exe` directly - no installation required. Settings (`settings.json`) are stored in the same folder as the executable, so deleting the folder removes the app and all of its settings.
 
 An experimental **MSIX** build is also produced on release CI (self-signed per run, not Microsoft-signed). It is uploaded as a workflow artifact, not a release asset - see [`docs/release-guide.md`](docs/release-guide.md).
 
 ### First-time Setup
 
-1. Run `Orbital.exe` - a tray icon appears in the bottom-right corner
+1. Run `ToastBar.exe` - a tray icon appears in the bottom-right corner
 2. Double-click the tray icon (or right-click -> **Settings**)
 3. Choose your AI provider and enter your API key
 4. Start selecting text anywhere on your desktop
@@ -154,10 +154,10 @@ Output: Replace
 ## Building from Source
 
 ```bash
-git clone https://github.com/CrowKing63/Orbital.git
-cd Orbital
+git clone https://github.com/CrowKing63/ToastBar.git
+cd ToastBar
 cargo build --release
-./target/release/Orbital.exe
+./target/release/ToastBar.exe
 ```
 
 **Requirements:** Rust toolchain, Windows 10/11 x64
@@ -188,7 +188,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1
 powershell -ExecutionPolicy Bypass -File scripts/Build-Portable.ps1
 ```
 
-The installer output is `dist/Orbital-<version>-Setup.exe`; the portable zip is `dist/Orbital-<version>-Portable.zip` and contains a single `Orbital.exe` inside an `Orbital-<version>\` wrapper folder. Installed settings live in `%APPDATA%/Orbital/settings.json`; the portable build stores them beside the exe.
+The installer output is `dist/ToastBar-<version>-Setup.exe`; the portable zip is `dist/ToastBar-<version>-Portable.zip` and contains a single `ToastBar.exe` inside an `ToastBar-<version>\` wrapper folder. Installed settings live in `%APPDATA%/ToastBar/settings.json`; the portable build stores them beside the exe.
 
 On tagged releases the CI (`.github/workflows/release.yml`) also builds an experimental MSIX package as a workflow artifact (per-run self-signed certificate, 30-day retention) — it is not a release asset. See [`docs/release-guide.md`](docs/release-guide.md) for details.
 
@@ -202,11 +202,11 @@ See `docs/rust-rewrite-spec.md` for the full design, decisions and verified resu
 
 ## Security / Antivirus False Positives
 
-Orbital releases are currently **unsigned**. No code-signing certificate is applied to the binaries. Some antivirus heuristics flag unsigned executables as suspicious, even when the code is entirely benign. (The previous `Update.exe` false positive from the Velopack auto-updater no longer applies — updates now run through the standard Inno installer.)
+ToastBar releases are currently **unsigned**. No code-signing certificate is applied to the binaries. Some antivirus heuristics flag unsigned executables as suspicious, even when the code is entirely benign. (The previous `Update.exe` false positive from the Velopack auto-updater no longer applies — updates now run through the standard Inno installer.)
 
 ### What you can do
 
-- **Verify the source**: You can inspect the full source code of Orbital in this repository. Releases are built automatically by [GitHub Actions](.github/workflows/release.yml) from this source with no manual steps.
+- **Verify the source**: You can inspect the full source code of ToastBar in this repository. Releases are built automatically by [GitHub Actions](.github/workflows/release.yml) from this source with no manual steps.
 - **Allow the file** in your antivirus if it is flagged, then re-run the installer.
 
 ### Long-term fix

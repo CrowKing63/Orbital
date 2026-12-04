@@ -1,4 +1,4 @@
-"""Render Orbital icon concept 3b (pill-as-canvas): full-bleed-ish capsule with glowing dot inside.
+"""Render ToastBar icon concept 3b (pill-as-canvas): full-bleed-ish capsule with glowing dot inside.
 
 Master 1024px; downscale to 512/32/16.
 """

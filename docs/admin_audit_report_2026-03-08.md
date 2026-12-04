@@ -1,4 +1,4 @@
-# Orbital 관리자 감사 보고서
+# ToastBar 관리자 감사 보고서
 
 작성일: 2026-03-08
 대상: 앱 관리자 그룹 -> 구현 에이전트
@@ -6,7 +6,7 @@
 
 ## 요약
 
-Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주, 전역 마우스 훅, 선택 텍스트 추출, 커서 근처 액션 메뉴, LLM 변환 파이프라인이 한 흐름으로 연결되어 있습니다.
+ToastBar은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주, 전역 마우스 훅, 선택 텍스트 추출, 커서 근처 액션 메뉴, LLM 변환 파이프라인이 한 흐름으로 연결되어 있습니다.
 
 다만 지금 단계는 기능 확장보다 안정화가 우선입니다. 현재 코드 기준으로는 "가끔 안 되는 앱"처럼 보일 수 있는 행동 레벨의 리스크가 몇 개 선명하게 보입니다. 특히 아래 다섯 가지는 다음 구현 사이클에서 우선적으로 막아야 합니다.
 
@@ -20,10 +20,10 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 ## 현재 제품 형태
 
-- 기술 스택: 단일 `net8.0-windows` WPF 앱이며 WinForms `NotifyIcon`을 같이 사용합니다. 별도 테스트 프로젝트는 아직 없습니다. [Orbit.csproj](C:/Users/CrowKing63/Developments/Orbital/Orbit.csproj#L1), [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/Orbital/.github/workflows/build.yml#L1)
-- 진입 흐름: 앱 시작 시 설정을 읽고, 트레이 아이콘을 띄우고, 전역 마우스 훅을 설치한 뒤, 드래그 선택 또는 롱프레스에 반응해 메뉴를 띄웁니다. [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs#L16)
-- 액션 모델: `ActionProfile` 하나에 이름, 프롬프트, 결과 방식이 함께 들어 있고, 로컬 액션과 LLM 액션이 같은 실행 경로를 공유합니다. [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs#L10), [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs#L21)
-- 저장 구조: 설정은 `%APPDATA%\Orbit\settings.json`에 저장되고, API 키는 DPAPI로 보호됩니다. [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs#L25)
+- 기술 스택: 단일 `net8.0-windows` WPF 앱이며 WinForms `NotifyIcon`을 같이 사용합니다. 별도 테스트 프로젝트는 아직 없습니다. [Orbit.csproj](C:/Users/CrowKing63/Developments/ToastBar/Orbit.csproj#L1), [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/ToastBar/.github/workflows/build.yml#L1)
+- 진입 흐름: 앱 시작 시 설정을 읽고, 트레이 아이콘을 띄우고, 전역 마우스 훅을 설치한 뒤, 드래그 선택 또는 롱프레스에 반응해 메뉴를 띄웁니다. [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs#L16)
+- 액션 모델: `ActionProfile` 하나에 이름, 프롬프트, 결과 방식이 함께 들어 있고, 로컬 액션과 LLM 액션이 같은 실행 경로를 공유합니다. [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs#L10), [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs#L21)
+- 저장 구조: 설정은 `%APPDATA%\Orbit\settings.json`에 저장되고, API 키는 DPAPI로 보호됩니다. [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs#L25)
 
 ## 우선순위 이슈
 
@@ -31,9 +31,9 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs#L33)에서 API 키가 없으면 `_actionExecutor`를 `null`로 만듭니다.
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs#L109)에서 `_actionExecutor == null`이면 모든 버튼 클릭을 차단합니다.
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs#L24)에는 `Browser`, `DirectCopy`, `Cut`, `Paste` 같은 비LLM 액션이 이미 따로 구현되어 있습니다.
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs#L33)에서 API 키가 없으면 `_actionExecutor`를 `null`로 만듭니다.
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs#L109)에서 `_actionExecutor == null`이면 모든 버튼 클릭을 차단합니다.
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs#L24)에는 `Browser`, `DirectCopy`, `Cut`, `Paste` 같은 비LLM 액션이 이미 따로 구현되어 있습니다.
 
 영향:
 
@@ -51,10 +51,10 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs#L138)에서 롱프레스 메뉴는 `string.Empty`로 열립니다.
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs#L53)에서 텍스트가 없어도 비LLM 액션은 모두 활성화됩니다.
-- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/ActionExecutorService.cs#L34)에서 `DirectCopy`, `Cut`은 `selectedText`를 그대로 클립보드에 넣습니다.
-- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/Orbital/ClipboardHelper.cs#L126)에서 `Delete` 키는 실제 선택 여부와 무관하게 전송됩니다.
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs#L138)에서 롱프레스 메뉴는 `string.Empty`로 열립니다.
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs#L53)에서 텍스트가 없어도 비LLM 액션은 모두 활성화됩니다.
+- [ActionExecutorService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/ActionExecutorService.cs#L34)에서 `DirectCopy`, `Cut`은 `selectedText`를 그대로 클립보드에 넣습니다.
+- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/ToastBar/ClipboardHelper.cs#L126)에서 `Delete` 키는 실제 선택 여부와 무관하게 전송됩니다.
 
 영향:
 
@@ -72,8 +72,8 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/RadialMenuWindow.xaml.cs#L93)에서 메뉴 위치 보정이 `SystemParameters.WorkArea` 기준입니다.
-- [ResultTooltipWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/ResultTooltipWindow.xaml.cs#L27)에서도 툴팁 위치가 동일하게 `SystemParameters.WorkArea` 기준입니다.
+- [RadialMenuWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/RadialMenuWindow.xaml.cs#L93)에서 메뉴 위치 보정이 `SystemParameters.WorkArea` 기준입니다.
+- [ResultTooltipWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/ResultTooltipWindow.xaml.cs#L27)에서도 툴팁 위치가 동일하게 `SystemParameters.WorkArea` 기준입니다.
 
 영향:
 
@@ -91,8 +91,8 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [SettingsManager.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsManager.cs#L34)에서 JSON 읽기와 역직렬화에 대한 복구 경로가 없습니다.
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs#L21)에서 이 로직이 트레이 UI가 올라오기 전에 실행됩니다.
+- [SettingsManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsManager.cs#L34)에서 JSON 읽기와 역직렬화에 대한 복구 경로가 없습니다.
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs#L21)에서 이 로직이 트레이 UI가 올라오기 전에 실행됩니다.
 
 영향:
 
@@ -110,10 +110,10 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/Orbital/ClipboardHelper.cs#L78)에서 `Ctrl+C` 전에 클립보드를 비웁니다.
-- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/Orbital/ClipboardHelper.cs#L87)에서 결과 수집이 고정 `Thread.Sleep(100)`에 의존합니다.
-- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/Orbital/ClipboardHelper.cs#L110)에서 치환 시 기존 클립보드를 복구하지 않습니다.
-- [App.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/App.xaml.cs#L123)에서 선택 텍스트 추출이 fire-and-forget 백그라운드 작업으로 여러 번 겹칠 수 있습니다.
+- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/ToastBar/ClipboardHelper.cs#L78)에서 `Ctrl+C` 전에 클립보드를 비웁니다.
+- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/ToastBar/ClipboardHelper.cs#L87)에서 결과 수집이 고정 `Thread.Sleep(100)`에 의존합니다.
+- [ClipboardHelper.cs](C:/Users/CrowKing63/Developments/ToastBar/ClipboardHelper.cs#L110)에서 치환 시 기존 클립보드를 복구하지 않습니다.
+- [App.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/App.xaml.cs#L123)에서 선택 텍스트 추출이 fire-and-forget 백그라운드 작업으로 여러 번 겹칠 수 있습니다.
 
 영향:
 
@@ -131,8 +131,8 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml.cs#L179) 이후의 추가/수정/삭제는 메모리만 바꿉니다.
-- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/Orbital/SettingsWindow.xaml.cs#L165)에서 실제 저장은 명시적 저장 시점에만 일어납니다.
+- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml.cs#L179) 이후의 추가/수정/삭제는 메모리만 바꿉니다.
+- [SettingsWindow.xaml.cs](C:/Users/CrowKing63/Developments/ToastBar/SettingsWindow.xaml.cs#L165)에서 실제 저장은 명시적 저장 시점에만 일어납니다.
 - 닫기 버튼이나 창 종료 시점에 dirty state 확인이 없습니다.
 
 영향:
@@ -149,9 +149,9 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 
 근거:
 
-- [SystemHookManager.cs](C:/Users/CrowKing63/Developments/Orbital/SystemHookManager.cs#L63)에서 훅 설치 성공 여부를 검증하지 않습니다.
-- [LlmApiService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/LlmApiService.cs#L26)에서 `HttpClient`를 인스턴스마다 만들고 해제하지 않습니다.
-- [LlmApiService.cs](C:/Users/CrowKing63/Developments/Orbital/Services/LlmApiService.cs#L68)에서 응답 JSON 형태를 하나로 고정 가정합니다.
+- [SystemHookManager.cs](C:/Users/CrowKing63/Developments/ToastBar/SystemHookManager.cs#L63)에서 훅 설치 성공 여부를 검증하지 않습니다.
+- [LlmApiService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/LlmApiService.cs#L26)에서 `HttpClient`를 인스턴스마다 만들고 해제하지 않습니다.
+- [LlmApiService.cs](C:/Users/CrowKing63/Developments/ToastBar/Services/LlmApiService.cs#L68)에서 응답 JSON 형태를 하나로 고정 가정합니다.
 
 영향:
 
@@ -176,7 +176,7 @@ Orbital은 이미 방향성이 분명한 MVP입니다. Windows 트레이 상주,
 ## 운영/품질 공백
 
 - 저장소 안에 자동화 테스트가 없습니다.
-- CI는 restore/build/artifact upload까지만 수행하며, 테스트 실행, 패키징, 서명, 스모크 체크는 없습니다. [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/Orbital/.github/workflows/build.yml#L21)
+- CI는 restore/build/artifact upload까지만 수행하며, 테스트 실행, 패키징, 서명, 스모크 체크는 없습니다. [.github/workflows/build.yml](C:/Users/CrowKing63/Developments/ToastBar/.github/workflows/build.yml#L21)
 - 저장소 내부에 설치기 또는 publish 자동화가 없습니다.
 - 구조화 로그, 크래시 리포트, 현장 진단 모드가 없습니다.
 - 선택 텍스트를 외부 LLM 제공자에게 보낼 때의 프라이버시 가드레일이 없습니다.

@@ -5,7 +5,7 @@
 
 ## Goal
 
-Add an opt-out option to launch Orbital automatically when Windows starts.
+Add an opt-out option to launch ToastBar automatically when Windows starts.
 Default is **off** (opt-out). The user controls it via a checkbox in Settings.
 
 Implementation uses the standard Windows user-level registry key:
@@ -40,7 +40,7 @@ Add these two methods to `SettingsManager`:
 
 ```csharp
 private const string RunRegistryKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
-private const string RunRegistryValueName = "Orbital";
+private const string RunRegistryValueName = "ToastBar";
 
 public static void ApplyStartupRegistry(bool enable)
 {
@@ -109,7 +109,7 @@ Inside the API settings `<Border>` (the `<StackPanel>` that holds the grid), or 
         <TextBlock Text="Startup" FontSize="11" FontWeight="SemiBold"
                    Foreground="#5A5A90" Margin="0,0,0,10"/>
         <CheckBox x:Name="RunAtStartupCheck"
-                  Content="Launch Orbital when Windows starts"
+                  Content="Launch ToastBar when Windows starts"
                   Foreground="#A0A0C0" FontSize="12"
                   Checked="RunAtStartupCheck_Changed"
                   Unchecked="RunAtStartupCheck_Changed"/>
@@ -159,8 +159,8 @@ private void RunAtStartupCheck_Changed(object sender, RoutedEventArgs e)
 ## Verification Checklist
 
 - [ ] Default: `RunAtStartup = false`, no registry entry is created
-- [ ] Checking the box: `HKCU\...\Run\Orbital` entry is created with the exe path
+- [ ] Checking the box: `HKCU\...\Run\ToastBar` entry is created with the exe path
 - [ ] Unchecking the box: registry entry is removed
-- [ ] Restarting the app with the box checked: Orbital appears in Windows startup (Task Manager > Startup tab)
+- [ ] Restarting the app with the box checked: ToastBar appears in Windows startup (Task Manager > Startup tab)
 - [ ] Moving the exe and re-launching: registry entry is updated to new path
 - [ ] `dotnet build` succeeds

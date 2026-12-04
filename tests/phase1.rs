@@ -1,6 +1,6 @@
-use orbital::actions::{self, ActionType};
-use orbital::config::{self, ActionProfile, AppSettings, ButtonDisplayMode, QuickActionKind};
-use orbital::triggers::{self, ControlType, FocusInfo, TriggerCase};
+use toastbar::actions::{self, ActionType};
+use toastbar::config::{self, ActionProfile, AppSettings, ButtonDisplayMode, QuickActionKind};
+use toastbar::triggers::{self, ControlType, FocusInfo, TriggerCase};
 
 fn action(name: &str, result: &str, requires: Option<bool>) -> ActionProfile {
     ActionProfile {
@@ -136,7 +136,7 @@ fn prompt_building() {
 
 #[test]
 fn url_encode_handles_korean_and_ascii() {
-    assert_eq!(orbital::clipboard::url_encode("hello world"), "hello+world");
-    assert_eq!(orbital::clipboard::url_encode("한글테스트"), "%ED%95%9C%EA%B8%80%ED%85%8C%EC%8A%A4%ED%8A%B8");
-    assert_eq!(orbital::clipboard::url_encode("a&b=c"), "a%26b%3Dc");
+    assert_eq!(toastbar::clipboard::url_encode("hello world"), "hello+world");
+    assert_eq!(toastbar::clipboard::url_encode("한글테스트"), "%ED%95%9C%EA%B8%80%ED%85%8C%EC%8A%A4%ED%8A%B8");
+    assert_eq!(toastbar::clipboard::url_encode("a&b=c"), "a%26b%3Dc");
 }

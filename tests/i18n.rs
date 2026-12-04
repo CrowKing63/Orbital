@@ -1,4 +1,4 @@
-use orbital::i18n::{has_key, supported_locales, text};
+use toastbar::i18n::{has_key, supported_locales, text};
 use serde_json::Map;
 
 const ASSETS: &[(&str, &str)] = &[
@@ -34,7 +34,7 @@ fn all_locales_parse_as_json_objects() {
 #[test]
 fn english_has_more_than_100_keys() {
     assert!(parsed(0).len() > 100);
-    assert_eq!(text("en", "Str_AppTitle"), "Orbital");
+    assert_eq!(text("en", "Str_AppTitle"), "ToastBar");
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn japanese_values_remain_utf8() {
 
 #[test]
 fn fallback_for_unknown_locale_and_key() {
-    assert_eq!(text("zz", "Str_AppTitle"), "Orbital");
+    assert_eq!(text("zz", "Str_AppTitle"), "ToastBar");
     assert_eq!(text("zh", "Str_General"), "General");
     assert_eq!(text("en", "Str_DoesNotExist"), "Str_DoesNotExist");
     assert_eq!(text("zz", "Str_DoesNotExist"), "Str_DoesNotExist");

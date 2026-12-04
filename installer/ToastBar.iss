@@ -1,14 +1,14 @@
-; Orbital Inno Setup Script
+; ToastBar Inno Setup Script
 ; Requires Inno Setup 6: https://jrsoftware.org/isdl.php
 
-#define MyAppName "Orbital"
+#define MyAppName "ToastBar"
 ; Allow version to be overridden via /DMyAppVersion=x.y.z on the command line
 #ifndef MyAppVersion
   #define MyAppVersion "1.0.0"
 #endif
 #define MyAppPublisher "CrowKing63"
-#define MyAppURL "https://github.com/CrowKing63/Orbital"
-#define MyAppExeName "Orbital.exe"
+#define MyAppURL "https://github.com/CrowKing63/ToastBar"
+#define MyAppExeName "ToastBar.exe"
 #define MyAppGUID "{{A3F2B5C1-8D4E-4F2A-9B6C-7E3D1A5F8C2B}"
 
 [Setup]
@@ -31,7 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 ; Output
 OutputDir=..\dist
-OutputBaseFilename=Orbital-{#MyAppVersion}-Setup
+OutputBaseFilename=ToastBar-{#MyAppVersion}-Setup
 ; Uninstaller
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -46,7 +46,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Registry]
 ; Remove the auto-start registry entry on uninstall.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Orbital"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "ToastBar"; Flags: uninsdeletevalue
 
 [Files]
 Source: "..\publish\installer\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -61,7 +61,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 
 [UninstallRun]
 ; Kill running instance before uninstall
-Filename: "taskkill.exe"; Parameters: "/f /im {#MyAppExeName}"; Flags: runhidden; RunOnceId: "KillOrbital"
+Filename: "taskkill.exe"; Parameters: "/f /im {#MyAppExeName}"; Flags: runhidden; RunOnceId: "KillToastBar"
 
 [Code]
 // The app normally exits itself before launching the installer
@@ -71,7 +71,7 @@ procedure InitializeWizard();
 var
   ResultCode: Integer;
 begin
-  Exec('taskkill.exe', '/f /im Orbital.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/f /im ToastBar.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 // After a silent auto-update, relaunch the app using the flag file the app
@@ -83,10 +83,10 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    RestartFlag := ExpandConstant('{tmp}\orbital-update-restart.flag');
+    RestartFlag := ExpandConstant('{tmp}\toastbar-update-restart.flag');
     if FileExists(RestartFlag) then
     begin
-      Exec(ExpandConstant('{app}\Orbital.exe'), '', '', SW_SHOW, ewNoWait, ResultCode);
+      Exec(ExpandConstant('{app}\ToastBar.exe'), '', '', SW_SHOW, ewNoWait, ResultCode);
       DeleteFile(RestartFlag);
     end;
   end;
@@ -99,11 +99,11 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    AppDataDir := ExpandConstant('{userappdata}\Orbital');
+    AppDataDir := ExpandConstant('{userappdata}\ToastBar');
     if DirExists(AppDataDir) then
     begin
       if MsgBox(
-        'Do you want to remove Orbital''s settings and data?' + #13#10 +
+        'Do you want to remove ToastBar''s settings and data?' + #13#10 +
         '(' + AppDataDir + ')' + #13#10 + #13#10 +
         'Select No to keep your settings for a future reinstall.',
         mbConfirmation, MB_YESNO) = IDYES then

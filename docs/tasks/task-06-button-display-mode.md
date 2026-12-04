@@ -55,7 +55,7 @@ public class ActionProfile
     }
 
     [JsonIgnore]
-    public bool IsSelectionRequired => RequiresSelection ?? (ActionType != Orbital.ActionType.Paste);
+    public bool IsSelectionRequired => RequiresSelection ?? (ActionType != ToastBar.ActionType.Paste);
 }
 ```
 

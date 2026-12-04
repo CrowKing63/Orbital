@@ -281,7 +281,7 @@ pub fn config_path() -> PathBuf {
             .unwrap_or_else(|| PathBuf::from("settings.json"))
     } else {
         let appdata = std::env::var("APPDATA").unwrap_or_else(|_| String::from("."));
-        PathBuf::from(appdata).join("Orbital").join("settings.json")
+        PathBuf::from(appdata).join("ToastBar").join("settings.json")
     }
 }
 
@@ -294,7 +294,7 @@ fn migrate_legacy() {
         Err(_) => return,
     };
     let old = appdata.join("Orbit");
-    let new = appdata.join("Orbital");
+    let new = appdata.join("ToastBar");
     if new.exists() || !old.exists() {
         return;
     }
@@ -472,9 +472,9 @@ pub fn apply_startup(enable: bool) -> Result<(), String> {
         let value = format!("\"{exe}\"");
         let bytes = value.encode_utf16().chain(std::iter::once(0)).collect::<Vec<_>>();
         let data = unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const u8, bytes.len() * 2) };
-        unsafe { RegSetValueExW(key, w!("Orbital"), None, REG_VALUE_TYPE(1), Some(data)) }
+        unsafe { RegSetValueExW(key, w!("ToastBar"), None, REG_VALUE_TYPE(1), Some(data)) }
     } else {
-        let code = unsafe { RegDeleteValueW(key, w!("Orbital")) };
+        let code = unsafe { RegDeleteValueW(key, w!("ToastBar")) };
         if code == ERROR_FILE_NOT_FOUND {
             WIN32_ERROR(0)
         } else {

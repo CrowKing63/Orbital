@@ -1,4 +1,4 @@
-# Orbital — Task Backlog
+# ToastBar — Task Backlog
 
 Each task file contains step-by-step instructions sized for an AI agent.
 **Complexity ratings** indicate which model tier to use.

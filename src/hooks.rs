@@ -13,7 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WH_MOUSE_LL,
 };
 
-pub const ORBITAL_EXTRA_INFO: usize = 0x4F524254;
+pub const TOASTBAR_EXTRA_INFO: usize = 0x4F524254;
 
 const WM_LBUTTONDOWN: u32 = 513;
 const WM_LBUTTONUP: u32 = 514;
@@ -280,7 +280,7 @@ unsafe extern "system" fn mouse_hook_callback(
         }
     } else if msg == WM_LBUTTONUP {
         let hs = unsafe { *(lparam.0 as *const MSLLHOOKSTRUCT) };
-        if hs.dwExtraInfo == ORBITAL_EXTRA_INFO {
+        if hs.dwExtraInfo == TOASTBAR_EXTRA_INFO {
             return next_mouse(code, wparam, lparam);
         }
         let raw_pt = (hs.pt.x, hs.pt.y);
@@ -341,7 +341,7 @@ unsafe extern "system" fn keyboard_hook_callback(
     let msg = wparam.0 as u32;
     let ks = unsafe { *(lparam.0 as *const KBDLLHOOKSTRUCT) };
     let vk = ks.vkCode;
-    if ks.dwExtraInfo == ORBITAL_EXTRA_INFO {
+    if ks.dwExtraInfo == TOASTBAR_EXTRA_INFO {
         return next_keyboard(code, wparam, lparam);
     }
     let is_down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;

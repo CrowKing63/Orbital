@@ -8,7 +8,7 @@
 
 ## Goal
 
-Reduce the visual gap between Orbital and modern Windows 11 apps without turning the work into a long-running UI rewrite.
+Reduce the visual gap between ToastBar and modern Windows 11 apps without turning the work into a long-running UI rewrite.
 
 This document scopes the migration into short, independent phases that can be:
 
@@ -23,7 +23,7 @@ This document scopes the migration into short, independent phases that can be:
 
 ### Architecture
 
-- Orbital is a WPF desktop app targeting `.NET 8`.
+- ToastBar is a WPF desktop app targeting `.NET 8`.
 - The tray menu uses WinForms `NotifyIcon`.
 - Theme switching is already centralized through XAML resource dictionaries.
 - Many core controls already use custom global templates.
@@ -387,7 +387,7 @@ Before merging or releasing a phase:
 
 Success should be defined as:
 
-- Orbital feels more aligned with Windows 11,
+- ToastBar feels more aligned with Windows 11,
 - the settings and dialog surfaces improve first,
 - popup behavior stays stable,
 - and no single phase becomes a long-running branch that blocks other work.

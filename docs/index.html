@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orbital — a free, open-source action bar for selected text on Windows</title>
-<meta name="description" content="Orbital pops up an AI-powered action bar whenever you select text on Windows. Translate, summarize, rewrite, search, or run any custom prompt in one click. Free and open source.">
+<title>ToastBar — a free, open-source action bar for selected text on Windows</title>
+<meta name="description" content="ToastBar pops up an AI-powered action bar whenever you select text on Windows. Translate, summarize, rewrite, search, or run any custom prompt in one click. Free and open source.">
 <style>
   :root {
     --bg: #11131B;
@@ -148,21 +148,21 @@
 
 <nav>
   <div class="wrap nav-inner">
-    <a class="brand" href="#top"><span class="dot"></span>Orbital</a>
+    <a class="brand" href="#top"><span class="dot"></span>ToastBar</a>
     <div class="nav-links">
       <a href="#how">How it works</a>
       <a href="#features">Features</a>
-      <a class="btn btn-primary" href="https://github.com/CrowKing63/Orbital/releases/latest">Download</a>
+      <a class="btn btn-primary" href="https://github.com/CrowKing63/ToastBar/releases/latest">Download</a>
     </div>
   </div>
 </nav>
 
 <header class="hero wrap" id="top">
-  <h1>Orbital</h1>
+  <h1>ToastBar</h1>
   <p class="tagline">A free, open-source action bar for selected text on Windows. Translate, summarize, rewrite, search — one click, right where you're working.</p>
   <div class="hero-actions">
-    <a class="btn btn-primary" data-hero-download href="https://github.com/CrowKing63/Orbital/releases/latest">Download</a>
-    <a class="btn btn-ghost" href="https://github.com/CrowKing63/Orbital">View on GitHub</a>
+    <a class="btn btn-primary" data-hero-download href="https://github.com/CrowKing63/ToastBar/releases/latest">Download</a>
+    <a class="btn btn-ghost" href="https://github.com/CrowKing63/ToastBar">View on GitHub</a>
   </div>
 
   <div class="scene" aria-hidden="true">
@@ -181,7 +181,7 @@
 
 <section id="how" class="wrap">
   <h2>How it works</h2>
-  <p class="section-sub">Orbital watches your mouse and keyboard globally. No browser extension, no per-app setup — it works everywhere on Windows.</p>
+  <p class="section-sub">ToastBar watches your mouse and keyboard globally. No browser extension, no per-app setup — it works everywhere on Windows.</p>
   <div class="steps">
     <div class="step">
       <span class="step-num">01</span>
@@ -250,25 +250,25 @@
   <div class="dl-grid">
     <div class="dl-card">
       <h3>Installer <span class="ver" data-version-badge>latest</span></h3>
-      <p>Per-user install to <code>%LocalAppData%\Orbital</code>, with an uninstaller. No admin rights needed.</p>
-      <a data-download="Setup.exe" href="https://github.com/CrowKing63/Orbital/releases/latest">Get the installer &#8594;</a>
+      <p>Per-user install to <code>%LocalAppData%\ToastBar</code>, with an uninstaller. No admin rights needed.</p>
+      <a data-download="Setup.exe" href="https://github.com/CrowKing63/ToastBar/releases/latest">Get the installer &#8594;</a>
     </div>
     <div class="dl-card">
       <h3>Portable <span class="ver" data-version-badge>latest</span></h3>
       <p>A single exe. Settings live in the same folder — delete the folder to remove everything.</p>
-      <a data-download="Portable.zip" href="https://github.com/CrowKing63/Orbital/releases/latest">Get the portable zip &#8594;</a>
+      <a data-download="Portable.zip" href="https://github.com/CrowKing63/ToastBar/releases/latest">Get the portable zip &#8594;</a>
     </div>
   </div>
   <p style="margin-top:14px; font-size:13px; color:var(--text-low);">An experimental MSIX build is also produced on release CI as a workflow artifact (not a release asset).</p>
   <div class="free-note">
-    <strong>No credit card required.</strong> Pick OpenRouter with the <code>openrouter/free</code> model and Orbital routes to free models automatically.
+    <strong>No credit card required.</strong> Pick OpenRouter with the <code>openrouter/free</code> model and ToastBar routes to free models automatically.
   </div>
 </section>
 
 <footer>
   <div class="wrap foot-inner">
-    <span>&copy; CrowKing63 &middot; <a href="https://github.com/CrowKing63/Orbital/blob/main/LICENSE">MIT License</a></span>
-    <span><a href="https://github.com/CrowKing63/Orbital">GitHub</a> &middot; <a href="https://github.com/CrowKing63/Orbital/releases">Releases</a></span>
+    <span>&copy; CrowKing63 &middot; <a href="https://github.com/CrowKing63/ToastBar/blob/main/LICENSE">MIT License</a></span>
+    <span><a href="https://github.com/CrowKing63/ToastBar">GitHub</a> &middot; <a href="https://github.com/CrowKing63/ToastBar/releases">Releases</a></span>
   </div>
 </footer>
 
@@ -276,7 +276,7 @@
   // Fill in the latest release version so the download labels never need a manual bump.
   // Falls back to the static "latest" labels if the fetch fails (offline, API hiccup).
   (function () {
-    var REPO = "CrowKing63/Orbital";
+    var REPO = "CrowKing63/ToastBar";
     fetch("https://api.github.com/repos/" + REPO + "/releases/latest")
       .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
       .then(function (rel) {
@@ -286,7 +286,7 @@
         if (heroBtn) heroBtn.textContent = "Download v" + v;
         document.querySelectorAll("[data-version-badge]").forEach(function (el) { el.textContent = "v" + v; });
         document.querySelectorAll("[data-download]").forEach(function (el) {
-          el.textContent = "Get Orbital-" + v + "-" + el.getAttribute("data-download") + " \u2192";
+          el.textContent = "Get ToastBar-" + v + "-" + el.getAttribute("data-download") + " \u2192";
         });
       })
       .catch(function () {});
