@@ -91,6 +91,7 @@ struct SettingsApp {
     status_time: Option<std::time::Instant>,
     pack_path: String,
     new_action_name: String,
+    new_action_icon: String,
     exit_code: std::sync::Arc<std::sync::Mutex<i32>>,
     applied_theme: Theme,
     pal: themes::Palette,
@@ -112,6 +113,7 @@ impl SettingsApp {
             status_time: None,
             pack_path: String::new(),
             new_action_name: String::new(),
+            new_action_icon: String::new(),
             exit_code: std::sync::Arc::new(std::sync::Mutex::new(0)),
             applied_theme,
             pal,
@@ -694,6 +696,24 @@ impl SettingsApp {
                         .color(pal.text_secondary),    
                 );    
                 ui.add_space(8.0);    
+                ui.label(    
+                    RichText::new(t("Str_ColIcon"))    
+                        .size(11.0)    
+                        .color(pal.text_secondary),    
+                );    
+                ui.add_space(4.0);    
+                TextEdit::singleline(&mut self.new_action_icon)    
+                    .font(FontId::new(13.0, FontFamily::Proportional))    
+                    .desired_width(44.0)    
+                    .ui(ui)    
+                    .on_hover_text(t("Str_IconHint"));    
+                ui.add_space(12.0);    
+                ui.label(    
+                    RichText::new(t("Str_ColName"))    
+                        .size(11.0)    
+                        .color(pal.text_secondary),    
+                );    
+                ui.add_space(4.0);    
                 TextEdit::singleline(&mut self.new_action_name)    
                     .font(FontId::new(13.0, FontFamily::Proportional))    
                     .desired_width(180.0)    
@@ -724,14 +744,15 @@ impl SettingsApp {
                     } else {    
                         self.settings.actions.push(ActionProfile {    
                             name: name.clone(),    
-                            icon: String::new(),    
+                            icon: self.new_action_icon.trim().to_string(),    
                             prompt_format: "{text}".into(),    
                             result_action: "Popup".into(),    
-                            requires_selection: None,    
+                            requires_selection: Some(true),    
                             display_mode: ButtonDisplayMode::TextAndIcon,    
-                            clean_output: false,    
+                            clean_output: true,    
                         });    
                         self.new_action_name.clear();    
+                        self.new_action_icon.clear();    
                     }    
                 }    
                 });
@@ -945,53 +966,6 @@ fn toggle(
         rect.right() - 6.0 - knob_w / 2.0
     } else {
         rect.left() + 6.0 + knob_w / 2.0
-    };
-    let knob_center = egui::pos2(knob_x, rect.center().y);
-    ui.painter().circle_filled(
-        knob_center,
-        knob_w / 2.0,
-        if on {
-            Color32::WHITE
-        } else {
-            pal.text_secondary
-        },
-    );
-    if resp.clicked() {
-        *value = !on;
-    }
-    resp.on_hover_text(tooltip)
-}
-
-fn mini_toggle(
-    pal: &themes::Palette,
-    ui: &mut egui::Ui,
-    value: &mut bool,
-    tooltip: &str,
-) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(32.0, 20.0), Sense::click());
-    let on = *value;
-    let hovered = resp.hovered();
-    let fill = if on {
-        pal.accent
-    } else if hovered {
-        pal.button
-    } else {
-        pal.highest
-    };
-    ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
-    if !on {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::same(10),
-            Stroke::new(1.0, pal.border),
-            egui::epaint::StrokeKind::Middle,
-        );
-    }
-    let knob_w = 12.0;
-    let knob_x = if on {
-        rect.right() - 4.0 - knob_w / 2.0
-    } else {
-        rect.left() + 4.0 + knob_w / 2.0
     };
     let knob_center = egui::pos2(knob_x, rect.center().y);
     ui.painter().circle_filled(
@@ -1274,8 +1248,6 @@ fn draw_action_row(
     let action = &app.settings.actions[index];
     let icon = action.icon.clone();
     let result = action.result_action.clone();
-    let clean = action.clean_output;
-    let requires = action.is_selection_required();
     let count = app.settings.actions.len();
     let mut contents = |ui: &mut egui::Ui| {
         ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
@@ -1322,12 +1294,6 @@ fn draw_action_row(
                     }
                 });
             ui.add_space(4.0);
-            let mut sel = requires;
-            mini_toggle(pal, ui, &mut sel, &t("Str_RequiresSelection"));
-            ui.label(RichText::new(t("Str_RequiresSelectionLabel")).size(11.0).color(pal.text_secondary));
-            let a = &mut app.settings.actions[index];
-            a.requires_selection = Some(sel);
-            ui.add_space(4.0);
             if icon_button(
                 ui,
                 index > 0,
@@ -1364,14 +1330,6 @@ fn draw_action_row(
             if delete_clicked {
                 *remove = Some(index);
             }
-        });
-        ui.add_space(6.0);
-        ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
-            ui.add_space(44.0);
-            let mut cl = clean;
-            mini_toggle(pal, ui, &mut cl, &t("Str_CleanOutputTooltip"));
-            app.settings.actions[index].clean_output = cl;
-            ui.label(RichText::new(t("Str_ResultOnly")).size(11.0).color(pal.text_secondary));
         });
         ui.add_space(6.0);
         ui.with_layout(Layout::left_to_right(Align::Min), |ui| {

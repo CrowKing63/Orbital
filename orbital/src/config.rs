@@ -261,6 +261,10 @@ pub fn normalize(settings: &mut AppSettings) {
     if settings.popup_auto_close_seconds < 1 {
         settings.popup_auto_close_seconds = 20;
     }
+    for action in settings.actions.iter_mut() {
+        action.requires_selection = Some(true);
+        action.clean_output = true;
+    }
 }
 
 pub fn config_path() -> PathBuf {

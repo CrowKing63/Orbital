@@ -75,13 +75,9 @@ pub fn is_visible(
 
 pub fn build_prompt(action: &crate::config::ActionProfile, selected_text: &str) -> (String, Option<String>) {
     let prompt = action.prompt_format.replace("{text}", selected_text);
-    let system = if action.clean_output {
-        Some(String::from(
-            "Return only the processed result. Do not include any explanation, preamble, commentary, or extra text.",
-        ))
-    } else {
-        None
-    };
+    let system = Some(String::from(
+        "Return only the processed result. Do not include any explanation, preamble, commentary, or extra text.",
+    ));
     (prompt, system)
 }
 
