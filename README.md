@@ -20,6 +20,8 @@ Orbital watches your mouse and keyboard globally and shows a floating action bar
 
 Click any action button to run it. Dismiss with **Esc**, a **right-click**, or clicking outside the bar.
 
+The triggers can be toggled one by one in Settings. Actions are filtered at runtime: LLM actions stay hidden until an API key is saved, and write actions (Paste/Cut/etc.) only appear in editable controls.
+
 ---
 
 ## Why Orbital?
@@ -42,17 +44,17 @@ Click any action button to run it. Dismiss with **Esc**, a **right-click**, or c
 - **Instant action bar** - select any text anywhere on Windows and get a floating pill menu above your cursor
 - **Multiple trigger methods** - mouse drag, double-click, keyboard selection (Shift+arrows / Ctrl+A), long-press, or a custom hotkey
 - **AI actions** - Replace, Copy to clipboard, or Popup with AI-generated results
-- **Utility actions** - Copy, Cut, Paste, Delete, key simulation, and Google Search without any AI calls
+- **Utility actions** - Copy, Cut, Paste, key simulation, and Google Search without any AI calls
 - **Keyboard-friendly** - works with Shift+arrow key selection and Ctrl+A; Paste/Cut automatically hidden in read-only contexts
-- **Windows 11-inspired UI** - refined Fluent-style colors, spacing, and control styling across the app
-- **Modern settings surfaces** - the Settings window and Edit Action dialog were refreshed to feel more native on current Windows builds
-- **System accent integration** - primary actions and selected states follow your Windows accent color when available
-- **Backdrop on supported systems** - standard app windows opt into Windows 11 backdrop treatment with graceful fallback on unsupported versions
 - **Bring your own model** - works with OpenAI, OpenRouter (including free models), Ollama, LM Studio, or any OpenAI-compatible endpoint
-- **Custom prompts** - add, edit, and reorder actions with your own prompt templates using `{text}` as a placeholder
+- **Custom prompts** - add, edit, and reorder AI actions with your own templates using `{text}` as a placeholder
+- **Quick actions** - toggleable clipboard/utility buttons on the bar (Copy, Cut, Paste, Select All, Search, Simulate Key)
+- **Action packs** - import/export your action sets as a single JSON file
+- **Themes and locales** - Dark / Light / System (follows Windows) themes with a lavender accent, and a localized UI in 10 languages
 - **Custom hotkey** - configure any key combination (e.g. Ctrl+Shift+Space) in Settings to trigger the bar on demand
 - **Privacy** - API keys encrypted with Windows DPAPI; fully offline with local models (Ollama / LM Studio)
-- **Secure key storage** - API keys are encrypted with Windows DPAPI, stored locally
+- **Self-updating installer** - startup checks for new releases and can apply them silently (no restart prompt, no UAC)
+- **Windows-managed startup** - packaged builds use Windows' own startup app management instead of the registry Run key
 
 ---
 
@@ -61,16 +63,6 @@ Click any action button to run it. Dismiss with **Esc**, a **right-click**, or c
 > Select text -> action bar appears above cursor -> click an action
 
 ![Orbital Demo](docs/assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
-
----
-
-## UI Refresh
-
-Recent releases moved Orbital closer to modern Windows 11 app styling without changing the lightweight overlay workflow that makes it useful.
-
-- Standard windows now use a calmer Fluent-inspired palette, updated control styling, and tighter spacing.
-- `Settings` and `Edit Action` were modernized first, since they benefit most from native-feeling window chrome and layout polish.
-- Overlay surfaces such as the action bar and result popup remain transparent, frameless and topmost without requiring unsupported Mica/Acrylic behavior.
 
 ---
 
@@ -86,6 +78,8 @@ Grab the latest release from the [Releases](../../releases) page.
 
 - **Installer**: Run `Orbital-<version>-Setup.exe` - installs per-user to `%LocalAppData%\Orbital` with an uninstaller. The app checks for new releases on startup and can update itself silently (no restart prompt, no UAC).
 - **Portable**: Extract the zip and run `Orbital.exe` directly - no installation required. Settings (`settings.json`) are stored in the same folder as the executable, so deleting the folder removes the app and all of its settings.
+
+An experimental **MSIX** build is also produced on release CI (self-signed per run, not Microsoft-signed). It is uploaded as a workflow artifact, not a release asset - see [`docs/release-guide.md`](docs/release-guide.md).
 
 ### First-time Setup
 
@@ -123,7 +117,6 @@ Select **OpenRouter** as the provider and use `openrouter/free` as the model nam
 | `Cut` | Cuts selected text - no AI |
 | `Paste` | Pastes clipboard at cursor - no AI |
 | `Browser` | Opens Google Search with selected text - no AI |
-| `Delete` | Deletes selected text without touching the clipboard - no AI |
 | `SimulateKey` | Presses a key at the cursor - key name set in the Prompt field (see below) - no AI |
 | `SelectAll` | Selects all text in the focused control (Ctrl+A), then re-shows the action bar so you can act on the full selection - no AI |
 
@@ -195,7 +188,9 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1
 powershell -ExecutionPolicy Bypass -File scripts/Build-Portable.ps1
 ```
 
-The installer output is `dist/Orbital-<version>-Setup.exe`; the portable zip is `dist/Orbital-<version>-Portable.zip` and contains only `Orbital.exe`. Installed settings live in `%APPDATA%/Orbital/settings.json`; the portable build stores them beside the exe.
+The installer output is `dist/Orbital-<version>-Setup.exe`; the portable zip is `dist/Orbital-<version>-Portable.zip` and contains a single `Orbital.exe` inside an `Orbital-<version>\` wrapper folder. Installed settings live in `%APPDATA%/Orbital/settings.json`; the portable build stores them beside the exe.
+
+On tagged releases the CI (`.github/workflows/release.yml`) also builds an experimental MSIX package as a workflow artifact (per-run self-signed certificate, 30-day retention) — it is not a release asset. See [`docs/release-guide.md`](docs/release-guide.md) for details.
 
 ### Verification scripts
 
@@ -229,7 +224,7 @@ Areas where contributions are especially appreciated:
 - **More default actions** - practical prompt templates for common tasks
 - **UI improvements** - accessibility, animations, DPI edge cases
 - **Localization** - translations for the Settings UI
-- **Packaging** - MSIX installer, winget manifest, GitHub Actions release pipeline
+- **Packaging** - MSIX release pipeline, winget manifest, code signing
 
 ---
 
