@@ -147,3 +147,39 @@ pub fn apply(visuals: &mut Visuals, theme: Theme) {
     visuals.widgets.open.bg_stroke = Stroke::new(1.0, pal.border);
     visuals.widgets.active.bg_fill = pal.accent;
 }
+
+#[derive(Clone, Copy)]
+pub struct PopupPalette {
+    pub card_bg: Color32,
+    pub border: Color32,
+    pub glow: Color32,
+    pub title_fg: Color32,
+    pub body_fg: Color32,
+    pub button_fg: Color32,
+    pub button_hover_bg: Color32,
+    pub button_pressed_bg: Color32,
+    pub button_hover_fg: Color32,
+    pub divider: Color32,
+}
+
+pub fn popup_palette(theme: Theme) -> PopupPalette {
+    let pal = Palette::for_theme(theme);
+    let accent = pal.accent;
+    let card_bg = if pal.dark {
+        Color32::from_rgba_premultiplied(0x1D, 0x1F, 0x27, 0xE0)
+    } else {
+        Color32::from_rgba_premultiplied(0xFF, 0xFF, 0xFF, 0xEA)
+    };
+    PopupPalette {
+        card_bg,
+        border: Color32::from_rgba_unmultiplied_const(accent.r(), accent.g(), accent.b(), 0x99),
+        glow: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x59),
+        title_fg: pal.accent_text,
+        body_fg: pal.text,
+        button_fg: pal.text,
+        button_hover_bg: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x30),
+        button_pressed_bg: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x40),
+        button_hover_fg: pal.accent_text,
+        divider: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x66),
+    }
+}

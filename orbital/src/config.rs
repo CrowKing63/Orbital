@@ -8,6 +8,12 @@ pub enum Theme {
     System,
 }
 
+impl Default for Theme {
+    fn default() -> Self {
+        Self::System
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PopupPlacementMode {
     BottomRight,

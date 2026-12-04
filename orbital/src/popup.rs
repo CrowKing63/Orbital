@@ -3,23 +3,13 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use crate::config::PopupPlacementMode;
+use crate::themes::{popup_palette, PopupPalette};
 
 const CARD_RADIUS: u8 = 22;
 const TITLE_H: f32 = 44.0;
 const BODY_GAP: f32 = 8.0;
 const FOOTER_H: f32 = 58.0;
 const PAD: f32 = 16.0;
-
-const CARD_BG: Color32 = Color32::from_rgba_premultiplied(0x30, 0x30, 0x30, 0xD9);
-const CARD_BORDER: Color32 = Color32::from_rgba_unmultiplied_const(0xC4, 0xB5, 0xFD, 0x99);
-const GLOW: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x59);
-const TITLE_FG: Color32 = Color32::from_rgb(0xC4, 0xB5, 0xFD);
-const BODY_FG: Color32 = Color32::from_rgb(0xF3, 0xF3, 0xF3);
-const BTN_FG: Color32 = Color32::from_rgb(0xEF, 0xEF, 0xEF);
-const BTN_HOVER_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x30);
-const BTN_PRESSED_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x40);
-const BTN_HOVER_FG: Color32 = Color32::from_rgb(0xE9, 0xD5, 0xFF);
-const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x66);
 
 mod win32_dwm {
     use std::os::raw::c_void;
@@ -113,6 +103,8 @@ pub struct PopupState {
     pub width: f32,
     pub height: f32,
     pub auto_close_seconds: Option<i32>,
+    #[serde(default)]
+    pub theme: crate::config::Theme,
 }
 
 pub fn calculate_position(
@@ -206,12 +198,14 @@ pub fn run(state: PopupState) {
         viewport: vb,
         ..Default::default()
     };
+    let pal = popup_palette(state.theme);
     let app = PopupApp {
         state,
         started: std::time::Instant::now(),
         galley: None,
         sized: false,
         hwnd: 0,
+        pal,
     };
     let _ = eframe::run_native(
         "orbital-popup",
@@ -230,6 +224,7 @@ struct PopupApp {
     galley: Option<Arc<Galley>>,
     sized: bool,
     hwnd: usize,
+    pal: PopupPalette,
 }
 
 impl PopupApp {
@@ -288,6 +283,7 @@ impl eframe::App for PopupApp {
     }
 
     fn ui(&mut self, root_ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let pal = self.pal;
         self.configure_window();
         if let Some(seconds) = self.state.auto_close_seconds {
             if self.started.elapsed() >= std::time::Duration::from_secs(seconds.max(1) as u64) {
@@ -311,7 +307,7 @@ impl eframe::App for PopupApp {
             let g = root_ui.painter().layout(
                 self.state.text.clone(),
                 FontId::proportional(14.0),
-                Color32::WHITE,
+                pal.body_fg,
                 avail_w,
             );
             self.galley = Some(g);
@@ -321,12 +317,15 @@ impl eframe::App for PopupApp {
             let needed = TITLE_H + BODY_GAP + body_h + FOOTER_H;
             let elapsed_ms = self.started.elapsed().as_millis();
             if elapsed_ms >= 100 {
-                let avail_bottom = work_area().bottom as f32 / s;
-                let new_h = needed.min((avail_bottom - self.state.y as f32).max(60.0)).min(560.0);
+                let wa = work_area();
+                let avail_top = wa.top as f32 / s + 4.0;
+                let avail_bottom = wa.bottom as f32 / s - 8.0;
+                let max_fittable = (avail_bottom - avail_top).max(60.0);
+                let new_h = needed.min(max_fittable);
                 if new_h > h {
                     let mut top = self.state.y as f32;
-                    if top + new_h > avail_bottom - 8.0 {
-                        top = (avail_bottom - 8.0 - new_h).max(4.0);
+                    if top + new_h > avail_bottom {
+                        top = (avail_bottom - new_h).max(avail_top);
                         root_ui.ctx().send_viewport_cmd(egui::ViewportCommand::OuterPosition(
                             Pos2::new(self.state.x as f32, top),
                         ));
@@ -346,18 +345,18 @@ impl eframe::App for PopupApp {
                 offset: [0, 0],
                 blur: 18,
                 spread: 0,
-                color: GLOW,
+                color: pal.glow,
             }
             .as_shape(rect, CornerRadius::same(CARD_RADIUS)),
         );
         root_ui
             .painter()
-            .rect_filled(rect, CornerRadius::same(CARD_RADIUS), CARD_BG);
+            .rect_filled(rect, CornerRadius::same(CARD_RADIUS), pal.card_bg);
         let inset = rect.shrink(2.0);
         root_ui.painter().rect_stroke(
             inset,
             CornerRadius::same(CARD_RADIUS),
-            Stroke::new(1.5, CARD_BORDER),
+            Stroke::new(1.5, pal.border),
             egui::StrokeKind::Inside,
         );
 
@@ -366,7 +365,7 @@ impl eframe::App for PopupApp {
             egui::Align2::LEFT_TOP,
             "Result",
             FontId::proportional(13.0),
-            TITLE_FG,
+            pal.title_fg,
         );
 
         let body_rect = Rect::from_min_size(
@@ -374,26 +373,29 @@ impl eframe::App for PopupApp {
             Vec2::new(avail_w, (h - TITLE_H - BODY_GAP - FOOTER_H).max(20.0)),
         );
         let body_h_now = self.galley.as_ref().map(|g| g.rect.size().y).unwrap_or(0.0);
+        let body_limit = (h - TITLE_H - BODY_GAP - FOOTER_H).max(20.0);
         root_ui.scope_builder(egui::UiBuilder::new().max_rect(body_rect), |ui| {
-            if body_h_now > ui.available_height() {
+            if body_h_now > body_limit {
                 egui::ScrollArea::vertical()
                     .id_salt("popup_body")
+                    .max_height(body_limit)
                     .show(ui, |ui| {
                         if let Some(galley) = self.galley.clone() {
-                            ui.painter().galley(ui.cursor().min, galley, BODY_FG);
+                            let (_id, rect) = ui.allocate_space(galley.rect.size());
+                            ui.painter().galley(rect.min, galley, pal.body_fg);
                         }
                     });
             } else if let Some(galley) = self.galley.clone() {
-                ui.painter().galley(ui.max_rect().min, galley, BODY_FG);
+                ui.painter().galley(ui.max_rect().min, galley, pal.body_fg);
             }
         });
 
         let copy_galley = root_ui
             .painter()
-            .layout_no_wrap("Copy".to_string(), FontId::proportional(11.0), BTN_FG);
+            .layout_no_wrap("Copy".to_string(), FontId::proportional(11.0), pal.button_fg);
         let close_galley = root_ui
             .painter()
-            .layout_no_wrap("Close".to_string(), FontId::proportional(11.0), BTN_FG);
+            .layout_no_wrap("Close".to_string(), FontId::proportional(11.0), pal.button_fg);
         let btn_pad = 20.0;
         let w_copy = copy_galley.size().x + btn_pad;
         let w_close = close_galley.size().x + btn_pad;
@@ -407,19 +409,19 @@ impl eframe::App for PopupApp {
             root_ui.painter().vline(
                 x_copy + w_copy + btn_gap * 0.5,
                 (footer_cy - 7.0)..=(footer_cy + 7.0),
-                Stroke::new(1.0, DIVIDER),
+                Stroke::new(1.0, pal.divider),
             );
         }
 
         let copy_rect = Rect::from_center_size(Pos2::new(x_copy + w_copy * 0.5, footer_cy), Vec2::new(w_copy, btn_h));
-        if draw_footer_button(root_ui, copy_rect, &copy_galley) {
+        if draw_footer_button(root_ui, copy_rect, &copy_galley, pal) {
             crate::clipboard::copy_to_clipboard(&self.state.text);
         }
         let close_rect = Rect::from_center_size(
             Pos2::new(x_copy + w_copy + btn_gap + w_close * 0.5, footer_cy),
             Vec2::new(w_close, btn_h),
         );
-        if draw_footer_button(root_ui, close_rect, &close_galley) {
+        if draw_footer_button(root_ui, close_rect, &close_galley, pal) {
             std::process::exit(0);
         }
 
@@ -427,7 +429,12 @@ impl eframe::App for PopupApp {
     }
 }
 
-fn draw_footer_button(root_ui: &mut egui::Ui, btn_rect: Rect, galley: &Arc<Galley>) -> bool {
+fn draw_footer_button(
+    root_ui: &mut egui::Ui,
+    btn_rect: Rect,
+    galley: &Arc<Galley>,
+    pal: PopupPalette,
+) -> bool {
     let clicked = root_ui
         .scope_builder(egui::UiBuilder::new().max_rect(btn_rect), |ui| {
             let (_rect, resp) = ui.allocate_exact_size(btn_rect.size(), Sense::click());
@@ -444,16 +451,16 @@ fn draw_footer_button(root_ui: &mut egui::Ui, btn_rect: Rect, galley: &Arc<Galle
     let pressed = hovered
         && root_ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary));
     let fill = if pressed {
-        BTN_PRESSED_BG
+        pal.button_pressed_bg
     } else if hovered {
-        BTN_HOVER_BG
+        pal.button_hover_bg
     } else {
         Color32::TRANSPARENT
     };
     root_ui
         .painter()
         .rect_filled(btn_rect, CornerRadius::same(16), fill);
-    let text_color = if hovered { BTN_HOVER_FG } else { BTN_FG };
+    let text_color = if hovered { pal.button_hover_fg } else { pal.button_fg };
     let pos = Pos2::new(
         btn_rect.center().x - galley.size().x * 0.5,
         btn_rect.center().y - galley.size().y * 0.5,

@@ -4,6 +4,8 @@ use egui::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::themes::{popup_palette, PopupPalette};
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct OverlayButton {
     pub text: String,
@@ -16,19 +18,12 @@ pub struct OverlayState {
     pub x: i32,
     pub y: i32,
     pub width: f32,
+    #[serde(default)]
+    pub theme: crate::config::Theme,
 }
 
 const PILL_H: f32 = 48.0;
 const PILL_RADIUS: u8 = 22;
-
-const PILL_BG: Color32 = Color32::from_rgba_premultiplied(0x30, 0x30, 0x30, 0xD9);
-const PILL_BORDER: Color32 = Color32::from_rgba_unmultiplied_const(0xC4, 0xB5, 0xFD, 0x99);
-const GLOW: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x59);
-const BTN_FG: Color32 = Color32::from_rgb(0xEF, 0xEF, 0xEF);
-const BTN_HOVER_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x30);
-const BTN_PRESSED_BG: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x40);
-const BTN_HOVER_FG: Color32 = Color32::from_rgb(0xE9, 0xD5, 0xFF);
-const DIVIDER: Color32 = Color32::from_rgba_premultiplied(0xC4, 0xB5, 0xFD, 0x66);
 
 mod win32_dwm {
     use std::os::raw::c_void;
@@ -127,6 +122,7 @@ struct OverlayApp {
     closed: bool,
     hwnd: usize,
     exit_code: std::sync::Arc<std::sync::Mutex<i32>>,
+    pal: PopupPalette,
 }
 
 impl OverlayApp {
@@ -135,12 +131,14 @@ impl OverlayApp {
         dismiss_path: std::path::PathBuf,
         exit_code: std::sync::Arc<std::sync::Mutex<i32>>,
     ) -> Self {
+        let pal = popup_palette(state.theme);
         Self {
             state,
             dismiss_path,
             closed: false,
             hwnd: 0,
             exit_code,
+            pal,
         }
     }
 
@@ -227,18 +225,18 @@ impl eframe::App for OverlayApp {
                 offset: [0, 0],
                 blur: 18,
                 spread: 0,
-                color: GLOW,
+                color: self.pal.glow,
             }
             .as_shape(rect, CornerRadius::same(PILL_RADIUS)),
         );
         root_ui
             .painter()
-            .rect_filled(rect, CornerRadius::same(PILL_RADIUS), PILL_BG);
+            .rect_filled(rect, CornerRadius::same(PILL_RADIUS), self.pal.card_bg);
         let inset = rect.shrink(2.0);
         root_ui.painter().rect_stroke(
             inset,
             CornerRadius::same(PILL_RADIUS),
-            Stroke::new(1.5, PILL_BORDER),
+            Stroke::new(1.5, self.pal.border),
             egui::StrokeKind::Inside,
         );
 
@@ -250,13 +248,13 @@ impl eframe::App for OverlayApp {
             let galley = if button.text.is_empty() {
                 None
             } else {
-                Some(root_ui.painter().layout_no_wrap(button.text.clone(), FontId::proportional(11.0), BTN_FG))
+                Some(root_ui.painter().layout_no_wrap(button.text.clone(), FontId::proportional(11.0), self.pal.button_fg))
             };
             let icon_galley = button.icon.as_ref().and_then(|icon| {
                 let galley = root_ui.painter().layout_no_wrap(
                     icon.clone(),
                     FontId::new(13.0, FontFamily::Name("MDL2".into())),
-                    BTN_FG,
+                    self.pal.button_fg,
                 );
                 Some(galley)
             });
@@ -280,7 +278,7 @@ impl eframe::App for OverlayApp {
                 root_ui.painter().vline(
                     gap_start + gap * 0.5,
                     (content_y - 7.0)..=(content_y + 7.0),
-                    Stroke::new(1.0, DIVIDER),
+                    Stroke::new(1.0, self.pal.divider),
                 );
             }
             let w = widths[i];
@@ -304,16 +302,16 @@ impl eframe::App for OverlayApp {
             let pressed = hovered
                 && root_ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary));
             let fill = if pressed {
-                BTN_PRESSED_BG
+                self.pal.button_pressed_bg
             } else if hovered {
-                BTN_HOVER_BG
+                self.pal.button_hover_bg
             } else {
                 Color32::TRANSPARENT
             };
             root_ui
                 .painter()
                 .rect_filled(btn_rect, CornerRadius::same(16), fill);
-            let text_color = if hovered { BTN_HOVER_FG } else { BTN_FG };
+            let text_color = if hovered { self.pal.button_hover_fg } else { self.pal.button_fg };
             let icon_galley = &icon_galleys[i];
             let galley = &galleys[i];
             let icon_w = icon_galley.as_ref().map(|g| g.size().x + 6.0).unwrap_or(0.0);

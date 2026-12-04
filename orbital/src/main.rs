@@ -523,7 +523,7 @@ fn handle_trigger(
         return;
     }
     *last_capture = Some(capture);
-    *child = spawn_overlay(state_path, dismiss_path, &actions, raw_point, settings.overlay_icon_only);
+    *child = spawn_overlay(state_path, dismiss_path, &actions, raw_point, settings.overlay_icon_only, settings.theme);
     *visible = actions.into_iter().map(|(i, _)| i).collect();
     *spawned_at = Instant::now();
     trace::log(format!("overlay spawn requested: visible={visible:?} child_set={}", child.is_some()));
@@ -554,6 +554,7 @@ fn spawn_overlay(
     actions: &[(usize, config::ActionProfile)],
     point: (i32, i32),
     icon_only: bool,
+    theme: config::Theme,
 ) -> Option<Child> {
     let dpi = monitor_dpi_for(point);
     let point = to_logical_with_dpi(point, dpi);
@@ -620,6 +621,7 @@ fn spawn_overlay(
         x,
         y,
         width,
+        theme,
     };
     trace::log(format!("spawn_overlay: point={point:?} width={width_i} x={x} y={y} buttons={}", buttons.len()));
     let _ = std::fs::remove_file(dismiss_path);
@@ -813,6 +815,7 @@ fn apply_llm_result(
                 } else {
                     None
                 },
+                theme: settings.theme,
             };
             if let Ok(json) = serde_json::to_string(&state) {
                 if std::fs::write(popup_path, json).is_ok() {
