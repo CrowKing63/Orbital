@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ToastBar MSIX package manifest.
-  Name and Publisher are the Microsoft Store-assigned identity values (Partner Center:
-  Packages page shows the required values). The CI release workflow only rewrites:
-    Version="0.0.0.0" -> <tag version>.0 (MSIX versions are 4-part)
-  Everything else is static. Built by .github/workflows/release.yml; the .msix is
-  uploaded as a workflow artifact only (never attached to the GitHub Release).
+  Name and Publisher are the Microsoft Store-reserved identity values:
+  Partner Center > Product identity shows a Package Family Name like
+  CrowKing63.ToastBar_<hash> — that hash is derived by Windows from the Publisher
+  string, so the manifest Name stays "CrowKing63.ToastBar". The CI release
+  workflow rewrites only Version="0.0.0.0" -> <tag version>.0 (MSIX versions are
+  4-part). Everything else is static. Built by .github/workflows/release.yml;
+  the .msix is uploaded as a workflow artifact only (never attached to the
+  GitHub Release).
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -14,7 +17,7 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="CrowKing63.ToastBar_bz4khnyqz3t80"
+    Name="CrowKing63.ToastBar"
     Publisher="CN=4359A7FD-BCFE-4383-BAF1-A1E18C9DE98A"
     Version="0.0.0.0" />
 
