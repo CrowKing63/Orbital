@@ -81,26 +81,15 @@ jobs:
           $makeappx = Get-ChildItem $kitBin -Recurse -Filter MakeAppx.exe -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -match '\\x64\\' } |
             Select-Object -First 1 -ExpandProperty FullName
-          $signtool = Get-ChildItem $kitBin -Recurse -Filter SignTool.exe -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match '\\x64\\' } |
-            Select-Object -First 1 -ExpandProperty FullName
-          if (-not $makeappx -or -not $signtool) {
+          if (-not $makeappx) {
             $nupkg = Join-Path $env:RUNNER_TEMP 'sdk-buildtools.nupkg'
             Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/10.0.28000.3231/microsoft.windows.sdk.buildtools.10.28000.3231.nupkg' -OutFile $nupkg
             $dest = Join-Path $env:RUNNER_TEMP 'sdk-buildtools'
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [System.IO.Compression.ZipFile]::ExtractToDirectory($nupkg, $dest)
             $makeappx = Get-ChildItem $dest -Recurse -Filter makeappx.exe | Select-Object -First 1 -ExpandProperty FullName
-            $signtool = Get-ChildItem $dest -Recurse -Filter signtool.exe | Select-Object -First 1 -ExpandProperty FullName
           }
-          if (-not $makeappx -or -not $signtool) { throw 'MakeAppx/SignTool not found' }
-
-          $cert = New-SelfSignedCertificate -Type Custom `
-            -Subject 'CN=CrowKing63, O=CrowKing63, L=Seoul, C=KR' `
-            -KeyUsage DigitalSignature `
-            -FriendlyName 'ToastBar MSIX (self-signed, CI)' `
-            -CertStoreLocation 'Cert:\CurrentUser\My' `
-            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          if (-not $makeappx) { throw 'MakeAppx not found' }
 
           $stage = Join-Path $env:RUNNER_TEMP 'msix-stage'
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -116,13 +105,6 @@ jobs:
           $msix = Join-Path $msixDir "ToastBar-$ver.msix"
           & $makeappx pack /d $stage /p $msix
           if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed ($LASTEXITCODE)" }
-          $pfx = Join-Path $env:RUNNER_TEMP 'toastbar-msix.pfx'
-          $securePwd = ConvertTo-SecureString -String 'toastbar-ci' -Force -AsPlainText
-          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $securePwd | Out-Null
-          & $signtool sign /fd SHA256 /f $pfx /p 'toastbar-ci' /d 'ToastBar' $msix
-          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed ($LASTEXITCODE)" }
-          Move-Item $pfx (Join-Path $msixDir "ToastBar-$ver-cert.pfx")
-          Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force
           Get-Item $msix | Format-List Name, Length
 
       - name: Upload MSIX artifact
