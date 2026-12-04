@@ -58,14 +58,6 @@ The triggers can be toggled one by one in Settings. Actions are filtered at runt
 
 ---
 
-## Demo
-
-> Select text -> action bar appears above cursor -> click an action
-
-![ToastBar Demo](docs/assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
-
----
-
 ## Getting Started
 
 ### Requirements
