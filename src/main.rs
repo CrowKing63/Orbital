@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use orbital::{
     actions, automation, clipboard, config, dpapi, hooks, llm, overlay, popup, settings, sounds,
     trace, tray, triggers, updates,
