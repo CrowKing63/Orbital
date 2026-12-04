@@ -15,6 +15,8 @@
   "Str_ApiKey": "API Key",
   "Str_Startup": "Startup",
   "Str_RunAtStartup": "Launch Orbital when Windows starts",
+  "Str_OpenStartupApps": "Open startup apps settings",
+  "Str_PackagedStartupHint": "In the packaged version, Windows manages startup apps directly. Use the button above to open the startup apps list and turn Orbital on or off.",
   "Str_General": "General",
   "Str_EnableSoundEffects": "Play subtle sounds on popup and action",
   "Str_SelectionBehavior": "Selection Behavior",

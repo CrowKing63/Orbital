@@ -431,7 +431,16 @@ pub fn export_actions(settings: &AppSettings) -> String {
     serde_json::to_string_pretty(&pack).unwrap_or_default()
 }
 
+pub fn is_packaged() -> bool {
+    std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_lowercase().contains("windowsapps"))
+        .unwrap_or(false)
+}
+
 pub fn apply_startup(enable: bool) -> Result<(), String> {
+    if is_packaged() {
+        return Ok(());
+    }
     use windows::core::w;
     use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, WIN32_ERROR};
     use windows::Win32::System::Registry::{
@@ -474,6 +483,29 @@ pub fn apply_startup(enable: bool) -> Result<(), String> {
     };
     let _ = unsafe { windows::Win32::System::Registry::RegCloseKey(key) };
     result.ok().map_err(|e| e.to_string())
+}
+
+pub fn open_startup_apps_settings() -> Result<(), String> {
+    use windows::core::w;
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            w!("ms-settings:startupapps"),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+    let code = result.0 as isize;
+    if code > 32 {
+        Ok(())
+    } else {
+        Err(format!("시작 앱 설정을 열 수 없습니다 (code {code})"))
+    }
 }
 
 pub fn import_actions(json: &str, replace: bool, settings: &mut AppSettings) -> Result<(), String> {

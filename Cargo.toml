@@ -18,6 +18,7 @@ portable = []
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_UI_Accessibility",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",

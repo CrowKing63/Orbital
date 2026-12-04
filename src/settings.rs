@@ -466,14 +466,42 @@ impl SettingsApp {
         let t = |key: &str| i18n::text(&locale, key);
         let pal = self.pal;
         section_card(ui, &pal, t("Str_General"), |ui| {
-            form_row(ui, &pal, t("Str_RunAtStartup"), |ui| {
-                let _ = toggle(
-                    &pal,
-                    ui,
-                    &mut self.settings.run_at_startup,
-                    t("Str_RunAtStartup").to_string(),
+            if config::is_packaged() {
+                form_row(ui, &pal, t("Str_RunAtStartup"), |ui| {
+                    let resp = ui.add(
+                        egui::Button::new(
+                            RichText::new(t("Str_OpenStartupApps"))
+                                .size(13.0)
+                                .color(pal.text),
+                        )
+                        .fill(pal.button)
+                        .corner_radius(CornerRadius::same(18))
+                        .stroke(Stroke::new(1.0, pal.border))
+                        .min_size(egui::vec2(150.0, 34.0)),
+                    );
+                    if resp.clicked() {
+                        if let Err(e) = config::open_startup_apps_settings() {
+                            self.set_status(StatusKind::Error, e);
+                        }
+                    }
+                });
+                ui.add_space(2.0);
+                ui.label(
+                    RichText::new(t("Str_PackagedStartupHint"))
+                        .size(12.0)
+                        .color(pal.text_secondary),
                 );
-            });
+                ui.add_space(8.0);
+            } else {
+                form_row(ui, &pal, t("Str_RunAtStartup"), |ui| {
+                    let _ = toggle(
+                        &pal,
+                        ui,
+                        &mut self.settings.run_at_startup,
+                        t("Str_RunAtStartup").to_string(),
+                    );
+                });
+            }
             form_row(ui, &pal, t("Str_EnableSoundEffects"), |ui| {
                 let _ = toggle(
                     &pal,

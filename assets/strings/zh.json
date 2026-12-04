@@ -15,6 +15,8 @@
   "Str_ApiKey": "API 密钥",
   "Str_Startup": "开机启动",
   "Str_RunAtStartup": "Windows 启动时自动运行 Orbital",
+  "Str_OpenStartupApps": "打开启动应用设置",
+  "Str_PackagedStartupHint": "在打包版本中，Windows 直接管理启动应用。使用上方按钮打开启动应用列表，即可开启或关闭 Orbital。",
   "Str_EnableSoundEffects": "弹出和操作时播放细微音效",
   "Str_SelectionBehavior": "选择行为",
   "Str_AutoCopyOnSelection": "拖选时自动读取选中文本（即时 AI 操作所需）",

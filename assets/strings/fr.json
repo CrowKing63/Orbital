@@ -15,6 +15,8 @@
   "Str_ApiKey": "Clé API",
   "Str_Startup": "Démarrage",
   "Str_RunAtStartup": "Lancer Orbital au démarrage de Windows",
+  "Str_OpenStartupApps": "Ouvrir les paramètres de démarrage",
+  "Str_PackagedStartupHint": "Dans la version packagée, Windows gère directement les applications de démarrage. Utilisez le bouton ci-dessus pour ouvrir la liste et activer ou désactiver Orbital.",
   "Str_EnableSoundEffects": "Jouer des sons discrets à l'ouverture et lors des actions",
   "Str_SelectionBehavior": "Comportement de sélection",
   "Str_AutoCopyOnSelection": "Lire automatiquement le texte sélectionné lors du glisser (requis pour les actions IA instantanées)",
