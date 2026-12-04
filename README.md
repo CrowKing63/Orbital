@@ -1,4 +1,4 @@
-# <img src="docs/assets/orbit_logo.png" width="28" valign="middle"/> Orbital
+# <img src="docs/assets/icon-concepts/icon3c-2-256.png" width="28" valign="middle"/> Orbital
 
 **A free, open-source alternative to Snipdo for Windows.**
 

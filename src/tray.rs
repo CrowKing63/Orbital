@@ -4,24 +4,9 @@ use tray_icon::{
 };
 
 fn make_icon() -> Result<Icon, String> {
-    let size = 32u32;
-    let mut rgba = vec![0u8; (size * size * 4) as usize];
-    let cx = size as f32 / 2.0;
-    let cy = size as f32 / 2.0;
-    for y in 0..size {
-        for x in 0..size {
-            let dx = x as f32 - cx;
-            let dy = y as f32 - cy;
-            if (dx * dx + dy * dy).sqrt() <= 13.0 {
-                let i = ((y * size + x) * 4) as usize;
-                rgba[i] = 196;
-                rgba[i + 1] = 181;
-                rgba[i + 2] = 253;
-                rgba[i + 3] = 255;
-            }
-        }
-    }
-    Icon::from_rgba(rgba, size, size).map_err(|e| format!("icon: {e}"))
+    const SIZE: u32 = 32;
+    let rgba = crate::tray_icon_data::TRAY_ICON_RGBA;
+    Icon::from_rgba(rgba.to_vec(), SIZE, SIZE).map_err(|e| format!("icon: {e}"))
 }
 
 pub fn build() -> Result<TrayIcon, String> {
