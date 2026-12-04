@@ -105,6 +105,8 @@ pub struct PopupState {
     pub auto_close_seconds: Option<i32>,
     #[serde(default)]
     pub theme: crate::config::Theme,
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 pub fn calculate_position(
@@ -360,12 +362,13 @@ impl eframe::App for PopupApp {
             egui::StrokeKind::Inside,
         );
 
+        let title_is_error = self.state.error.is_some();
         root_ui.painter().text(
             Pos2::new(PAD, 14.0),
             egui::Align2::LEFT_TOP,
-            "Result",
+            if title_is_error { "Error" } else { "Result" },
             FontId::proportional(13.0),
-            pal.title_fg,
+            if title_is_error { pal.error_fg } else { pal.title_fg },
         );
 
         let body_rect = Rect::from_min_size(

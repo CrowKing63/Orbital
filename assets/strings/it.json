@@ -133,5 +133,6 @@
   "Str_PopupPositionNearActionBar": "Near action bar",
   "Str_ResultPopup": "Finestra di risultato",
   "Str_IconButtons": "Pulsanti solo con icone",
-  "Str_IconButtonsTooltip": "Nascondi le etichette e mostra solo le icone nella barra delle azioni"
+  "Str_IconButtonsTooltip": "Nascondi le etichette e mostra solo le icone nella barra delle azioni",
+  "Str_Processing": "Elaborazione…"
 }

@@ -7,6 +7,7 @@ pub mod hooks;
 pub mod i18n;
 pub mod llm;
 pub mod overlay;
+pub mod processing;
 pub mod popup;
 pub mod settings;
 pub mod sounds;

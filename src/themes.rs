@@ -160,6 +160,7 @@ pub struct PopupPalette {
     pub button_pressed_bg: Color32,
     pub button_hover_fg: Color32,
     pub divider: Color32,
+    pub error_fg: Color32,
 }
 
 pub fn popup_palette(theme: Theme) -> PopupPalette {
@@ -181,5 +182,6 @@ pub fn popup_palette(theme: Theme) -> PopupPalette {
         button_pressed_bg: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x40),
         button_hover_fg: pal.accent_text,
         divider: Color32::from_rgba_premultiplied(accent.r(), accent.g(), accent.b(), 0x66),
+        error_fg: pal.error,
     }
 }

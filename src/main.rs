@@ -1,8 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use orbital::{
-    actions, automation, clipboard, config, dpapi, hooks, llm, overlay, popup, settings, sounds,
-    trace, tray, triggers, updates,
+    actions, automation, clipboard, config, dpapi, hooks, i18n, llm, overlay, popup, processing,
+    settings, sounds, trace, tray, triggers, updates,
 };
 
 use std::path::PathBuf;
@@ -40,6 +40,12 @@ fn main() {
             popup::run(state);
         }
         return;
+    }
+    if args.iter().any(|a| a == "--processing") {
+        let state = read_state::<processing::ProcessingState>(&args, "--state");
+        let dismiss = arg_value(&args, "--dismiss").unwrap_or_default();
+        processing::run_processing(state, PathBuf::from(dismiss));
+        std::process::exit(0);
     }
     run_parent();
 }
@@ -97,6 +103,8 @@ fn run_parent() {
     let state_path = std::env::temp_dir().join(format!("orbital-overlay-state-{pid}.json"));
     let dismiss_path = std::env::temp_dir().join(format!("orbital-overlay-dismiss-{pid}.flag"));
     let popup_state_path = std::env::temp_dir().join(format!("orbital-popup-state-{pid}.json"));
+    let processing_state_path = std::env::temp_dir().join(format!("orbital-processing-state-{pid}.json"));
+    let processing_dismiss_path = std::env::temp_dir().join(format!("orbital-processing-dismiss-{pid}.flag"));
     let (llm_tx, llm_rx) = std::sync::mpsc::channel::<LlmOutcome>();
     let (update_tx, update_rx) = std::sync::mpsc::channel::<Option<updates::PendingUpdate>>();
     std::thread::spawn(move || {
@@ -107,6 +115,7 @@ fn run_parent() {
     let mut child: Option<Child> = None;
     let mut settings_child: Option<Child> = None;
     let mut popup_child: Option<Child> = None;
+    let mut processing_child: Option<Child> = None;
     let mut visible: Vec<usize> = Vec::new();
     let mut last_capture: Option<automation::CaptureResult> = None;
     let mut last_trigger = Instant::now().checked_sub(std::time::Duration::from_secs(1)).unwrap();
@@ -148,6 +157,9 @@ fn run_parent() {
                                 index,
                                 point,
                                 anchor,
+                                &processing_state_path,
+                                &processing_dismiss_path,
+                                &mut processing_child,
                             );
                             if !used_llm && settings.sound_enabled {
                                 sounds::play(sounds::SoundKind::Action);
@@ -198,11 +210,22 @@ fn run_parent() {
                 popup_child = None;
             }
         }
+        if let Some(c) = processing_child.as_mut() {
+            if let Ok(Some(_)) = c.try_wait() {
+                processing_child = None;
+            }
+        }
 
         while let Ok(outcome) = llm_rx.try_recv() {
-            apply_llm_result(outcome, &settings, &popup_state_path, &mut popup_child);
-            if settings.sound_enabled {
-                sounds::play(sounds::SoundKind::Action);
+            let ok = outcome.text.is_ok();
+            retire_processing_pill(&mut processing_child, &processing_dismiss_path);
+            if ok {
+                apply_llm_result(outcome, &settings, &popup_state_path, &mut popup_child);
+                if settings.sound_enabled {
+                    sounds::play(sounds::SoundKind::Action);
+                }
+            } else {
+                show_error_popup(outcome, &settings, &popup_state_path, &mut popup_child);
             }
         }
 
@@ -229,6 +252,7 @@ fn run_parent() {
                 | hooks::TriggerEvent::RightClickDown => {
                     trace::log(format!("dismiss path: {event:?} child_present={}", child.is_some()));
                     dismiss(&dismiss_path, &mut last_dismiss, child.is_some());
+                    dismiss_processing_pill(&mut processing_child, &processing_dismiss_path);
                 }
                 hooks::TriggerEvent::MouseDown => {
                     let spawned_ms = spawned_at.elapsed().as_millis();
@@ -241,6 +265,7 @@ fn run_parent() {
                         && spawned_ms > 300
                         && since_trigger_ms >= 600
                     {
+                        dismiss_processing_pill(&mut processing_child, &processing_dismiss_path);
                         let mut pos = POINT { x: 0, y: 0 };
                         let _ = unsafe { GetCursorPos(&mut pos) };
                         match overlay_rect() {
@@ -303,6 +328,14 @@ fn run_parent() {
     }
 
     trace::log("parent exiting");
+    if let Some(mut c) = settings_child.take() {
+        if let Err(e) = c.kill() {
+            trace::log(format!("settings child terminate failed: {e}"));
+        }
+        if let Err(e) = c.wait() {
+            trace::log(format!("settings child wait failed: {e}"));
+        }
+    }
     hooks::uninstall();
     let _ = std::fs::remove_file(&state_path);
     let _ = std::fs::remove_file(&dismiss_path);
@@ -677,6 +710,9 @@ fn execute(
     index: usize,
     point: (i32, i32),
     anchor: (i32, i32, i32, i32),
+    processing_state_path: &std::path::Path,
+    processing_dismiss_path: &std::path::Path,
+    processing_child: &mut Option<Child>,
 ) -> bool {
     let effective_capture = match automation::capture() {
         Some(fresh) if !fresh.selected_text.trim().is_empty() => Some(fresh),
@@ -727,12 +763,191 @@ fn execute(
                     anchor,
                 });
             });
+            let pill_text = i18n::text(&settings.language, "Str_Processing");
+            spawn_processing_pill(
+                settings,
+                &pill_text,
+                anchor,
+                processing_state_path,
+                processing_dismiss_path,
+                processing_child,
+            );
             trace::log(format!("LLM request dispatched: {}", action.name));
             return true;
         }
     }
     trace::log(format!("executed {} point={:?}", action.name, point));
     false
+}
+
+fn dismiss_processing_pill(child: &mut Option<Child>, path: &std::path::Path) {
+    if child.is_some() {
+        let _ = std::fs::write(path, "1");
+        trace::log("processing pill dismiss: flag written");
+    }
+}
+
+fn retire_processing_pill(child: &mut Option<Child>, path: &std::path::Path) {
+    if child.is_none() {
+        return;
+    }
+    let _ = std::fs::write(path, "1");
+    let start = Instant::now();
+    while child.is_some() && start.elapsed() < std::time::Duration::from_millis(400) {
+        if let Some(c) = child.as_mut() {
+            if let Ok(Some(_)) = c.try_wait() {
+                *child = None;
+                return;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(15));
+    }
+    if let Some(mut c) = child.take() {
+        let _ = c.kill();
+        trace::log("processing pill: exit wait timed out, killed");
+    }
+}
+
+fn spawn_processing_pill(
+    settings: &config::AppSettings,
+    text: &str,
+    anchor: (i32, i32, i32, i32),
+    state_path: &std::path::Path,
+    dismiss_path: &std::path::Path,
+    processing_child: &mut Option<Child>,
+) {
+    let cursor = cursor_point();
+    let dpi = monitor_dpi_for(cursor);
+    let logical = to_logical_rect(
+        popup::RectData {
+            left: anchor.0,
+            top: anchor.1,
+            right: anchor.2,
+            bottom: anchor.3,
+        },
+        dpi,
+    );
+    let width = (text.chars().count() as f32 * 7.0 + 54.0).max(120.0).min(280.0);
+    let state = processing::ProcessingState {
+        x: logical.left,
+        y: logical.top,
+        width,
+        height: 40.0,
+        text: text.to_string(),
+        theme: settings.theme,
+    };
+    if let Ok(json) = serde_json::to_string(&state) {
+        if std::fs::write(state_path, json).is_ok() {
+            let _ = std::fs::remove_file(dismiss_path);
+            let child = spawn_child(
+                "--processing",
+                &[
+                    String::from("--state"),
+                    state_path.to_string_lossy().into_owned(),
+                    String::from("--dismiss"),
+                    dismiss_path.to_string_lossy().into_owned(),
+                ],
+            );
+            match child {
+                Some(c) => {
+                    *processing_child = Some(c);
+                    trace::log("processing pill spawned");
+                }
+                None => trace::log("processing pill spawn failed"),
+            }
+        } else {
+            trace::log("processing pill state write failed");
+        }
+    } else {
+        trace::log("processing pill state serialize failed");
+    }
+}
+
+fn show_error_popup(
+    outcome: LlmOutcome,
+    settings: &config::AppSettings,
+    popup_path: &std::path::Path,
+    popup_child: &mut Option<Child>,
+) {
+    let error = match outcome.text {
+        Ok(_) => return,
+        Err(e) => e,
+    };
+    trace::log(format!("LLM failed: {error}"));
+    if popup_child.is_some() {
+        return;
+    }
+    let cursor_raw = cursor_point();
+    let dpi = monitor_dpi_for(cursor_raw);
+    let selection = outcome
+        .capture
+        .as_ref()
+        .and_then(|c| c.selection_rect)
+        .map(|r| {
+            to_logical_rect(
+                popup::RectData {
+                    left: r.left,
+                    top: r.top,
+                    right: r.right,
+                    bottom: r.bottom,
+                },
+                dpi,
+            )
+        });
+    let action_bar = to_logical_rect(
+        popup::RectData {
+            left: outcome.anchor.0,
+            top: outcome.anchor.1,
+            right: outcome.anchor.2,
+            bottom: outcome.anchor.3,
+        },
+        dpi,
+    );
+    let cursor = to_logical_with_dpi(cursor_raw, dpi);
+    let size = (420, 180);
+    let (x, y) = popup::calculate_position(
+        settings.popup_placement,
+        cursor,
+        selection,
+        Some(action_bar),
+        to_logical_rect(popup::work_area(), dpi),
+        size,
+    );
+    let state = popup::PopupState {
+        text: error.clone(),
+        mode: settings.popup_placement,
+        cursor,
+        selection,
+        action_bar: Some(action_bar),
+        x,
+        y,
+        width: size.0 as f32,
+        height: size.1 as f32,
+        auto_close_seconds: if settings.popup_auto_close_enabled {
+            Some(settings.popup_auto_close_seconds)
+        } else {
+            None
+        },
+        theme: settings.theme,
+        error: Some(error),
+    };
+    if let Ok(json) = serde_json::to_string(&state) {
+        if std::fs::write(popup_path, json).is_ok() {
+            let child = spawn_child(
+                "--popup",
+                &[String::from("--state"), popup_path.to_string_lossy().into_owned()],
+            );
+            match child {
+                Some(c) => {
+                    *popup_child = Some(c);
+                    trace::log("LLM error popup opened");
+                }
+                None => trace::log("LLM error popup spawn failed"),
+            }
+        } else {
+            trace::log("LLM error popup state write failed");
+        }
+    }
 }
 
 fn apply_llm_result(
@@ -818,6 +1033,7 @@ fn apply_llm_result(
                     None
                 },
                 theme: settings.theme,
+                error: None,
             };
             if let Ok(json) = serde_json::to_string(&state) {
                 if std::fs::write(popup_path, json).is_ok() {

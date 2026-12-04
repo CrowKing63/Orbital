@@ -133,5 +133,6 @@
   "Str_PopupPositionNearActionBar": "Near action bar",
   "Str_ResultPopup": "Ventana de resultados",
   "Str_IconButtons": "Botones solo con iconos",
-  "Str_IconButtonsTooltip": "Ocultar etiquetas y mostrar solo iconos en la barra de acciones"
+  "Str_IconButtonsTooltip": "Ocultar etiquetas y mostrar solo iconos en la barra de acciones",
+  "Str_Processing": "Procesando…"
 }

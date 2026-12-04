@@ -134,5 +134,6 @@
   "Str_PopupPositionNearActionBar": "Near action bar",
   "Str_ResultPopup": "結果ポップアップ",
   "Str_IconButtons": "アイコンのみ表示",
-  "Str_IconButtonsTooltip": "アクションバーのラベルを隠して、アイコンのみ表示します"
+  "Str_IconButtonsTooltip": "アクションバーのラベルを隠して、アイコンのみ表示します",
+  "Str_Processing": "処理中…"
 }

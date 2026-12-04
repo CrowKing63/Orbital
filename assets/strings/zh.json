@@ -133,5 +133,6 @@
   "Str_PopupPositionNearActionBar": "Near action bar",
   "Str_ResultPopup": "结果弹窗",
   "Str_IconButtons": "仅显示图标",
-  "Str_IconButtonsTooltip": "隐藏标签，仅在操作栏中显示图标"
+  "Str_IconButtonsTooltip": "隐藏标签，仅在操作栏中显示图标",
+  "Str_Processing": "处理中…"
 }
