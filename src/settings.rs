@@ -41,7 +41,12 @@ pub fn run() -> i32 {
         viewport: ViewportBuilder::default()
             .with_title("Orbital Settings")
             .with_inner_size(egui::vec2(700.0 + SIDEBAR_W, 600.0))
-            .with_min_inner_size(egui::vec2(560.0, 560.0)),
+            .with_min_inner_size(egui::vec2(560.0, 560.0))
+            .with_icon(std::sync::Arc::new(egui::IconData {
+                rgba: crate::tray_icon_data::TRAY_ICON_RGBA.to_vec(),
+                width: 32,
+                height: 32,
+            })),
         ..Default::default()
     };
     let _ = eframe::run_native(
