@@ -54,7 +54,7 @@ The triggers can be toggled one by one in Settings. Actions are filtered at runt
 - **Custom hotkey** - configure any key combination (e.g. Ctrl+Shift+Space) in Settings to trigger the bar on demand
 - **Privacy** - API keys encrypted with Windows DPAPI; fully offline with local models (Ollama / LM Studio)
 - **Self-updating installer** - startup checks for new releases and can apply them silently (no restart prompt, no UAC)
-- **Windows-managed startup** - packaged builds use Windows' own startup app management instead of the registry Run key
+- **Windows-managed startup** - packaged builds use Windows' own Startup Apps settings instead of the registry Run key (installer and portable builds use the HKCU Run key)
 
 ---
 
@@ -71,7 +71,6 @@ Grab the latest release from the [Releases](../../releases) page.
 - **Installer**: Run `ToastBar-<version>-Setup.exe` - installs per-user to `%LocalAppData%\ToastBar` with an uninstaller. The app checks for new releases on startup and can update itself silently (no restart prompt, no UAC).
 - **Portable**: Extract the zip and run `ToastBar.exe` directly - no installation required. Settings (`settings.json`) are stored in the same folder as the executable, so deleting the folder removes the app and all of its settings.
 
-An experimental **MSIX** build is also produced on release CI (self-signed per run, not Microsoft-signed). It is uploaded as a workflow artifact, not a release asset - see [`docs/release-guide.md`](docs/release-guide.md).
 
 ### First-time Setup
 
@@ -182,7 +181,6 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-Portable.ps1
 
 The installer output is `dist/ToastBar-<version>-Setup.exe`; the portable zip is `dist/ToastBar-<version>-Portable.zip` and contains a single `ToastBar.exe` inside an `ToastBar-<version>\` wrapper folder. Installed settings live in `%APPDATA%/ToastBar/settings.json`; the portable build stores them beside the exe.
 
-On tagged releases the CI (`.github/workflows/release.yml`) also builds an experimental MSIX package as a workflow artifact (per-run self-signed certificate, 30-day retention) — it is not a release asset. See [`docs/release-guide.md`](docs/release-guide.md) for details.
 
 ### Verification scripts
 
@@ -216,7 +214,7 @@ Areas where contributions are especially appreciated:
 - **More default actions** - practical prompt templates for common tasks
 - **UI improvements** - accessibility, animations, DPI edge cases
 - **Localization** - translations for the Settings UI
-- **Packaging** - MSIX release pipeline, winget manifest, code signing
+- **Packaging** - winget manifest, code signing
 
 ---
 
