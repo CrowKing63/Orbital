@@ -1,4 +1,4 @@
-# <img src="Assets/orbit_logo.png" width="28" valign="middle"/> Orbital
+# <img src="docs/assets/orbit_logo.png" width="28" valign="middle"/> Orbital
 
 **A free, open-source alternative to Snipdo for Windows.**
 
@@ -60,7 +60,7 @@ Click any action button to run it. Dismiss with **Esc**, a **right-click**, or c
 
 > Select text -> action bar appears above cursor -> click an action
 
-![Orbital Demo](Assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
+![Orbital Demo](docs/assets/i-missed-popclip-so-i-built-a-free-alternative-for-windows-v0-fnpifz13qpog1.gif)
 
 ---
 
@@ -70,7 +70,7 @@ Recent releases moved Orbital closer to modern Windows 11 app styling without ch
 
 - Standard windows now use a calmer Fluent-inspired palette, updated control styling, and tighter spacing.
 - `Settings` and `Edit Action` were modernized first, since they benefit most from native-feeling window chrome and layout polish.
-- Overlay surfaces such as the action bar and result popup keep their transparent WPF implementation for stability, rather than forcing unsupported Mica/Acrylic behavior.
+- Overlay surfaces such as the action bar and result popup remain transparent, frameless and topmost without requiring unsupported Mica/Acrylic behavior.
 
 ---
 
@@ -79,7 +79,6 @@ Recent releases moved Orbital closer to modern Windows 11 app styling without ch
 ### Requirements
 
 - Windows 10 or 11 (x64)
-- .NET 8 Runtime ([download](https://dotnet.microsoft.com/download/dotnet/8.0))
 
 ### Download
 
@@ -164,13 +163,45 @@ Output: Replace
 ```bash
 git clone https://github.com/CrowKing63/Orbital.git
 cd Orbital
-"C:\Program Files\dotnet\dotnet.exe" build Orbital.csproj
-./bin/Debug/net8.0-windows/Orbital.exe
+cargo build --release
+./target/release/Orbital.exe
 ```
 
-**Requirements:** .NET 8 SDK, Windows
+**Requirements:** Rust toolchain, Windows 10/11 x64
 
-The project uses WPF for UI and WinForms only for the `NotifyIcon` tray integration.
+The app is a single Rust binary (egui/Win32) with no .NET runtime dependency. Run tests with `cargo test`.
+
+On machines where MSVC's `msvcrt.lib` is not on `LIB`, export the VS 18 library directories before building:
+
+```
+export LIB="<MSVC>/lib/x64;<MSVC>/lib/onecore/x64"
+```
+
+### Modes
+
+The same executable switches mode by argument:
+
+- no argument: parent process — tray icon, global hooks, trigger classifier and action executor
+- `--overlay`: transparent action-bar child, state passed via `--state <json>`
+- `--settings`: settings window child
+- `--popup`: result popup child, state passed via `--state <json>`
+
+Child exit code `100 + index` selects an action; `42` means quit the parent.
+
+### Packaging
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1
+powershell -ExecutionPolicy Bypass -File scripts/Build-Portable.ps1
+```
+
+The installer output is `dist/Orbital-<version>-Setup.exe`; the portable zip is `dist/Orbital-<version>-Portable.zip` and contains only `Orbital.exe`. Installed settings live in `%APPDATA%/Orbital/settings.json`; the portable build stores them beside the exe.
+
+### Verification scripts
+
+- `tools/phase1_e2e.py`: synthetic SendInput against Notepad, asserts trigger→overlay→Copy. It injects global input; run it only when you are at the desktop and ready to watch.
+
+See `docs/rust-rewrite-spec.md` for the full design, decisions and verified results.
 
 ---
 

@@ -1,6 +1,6 @@
 # Orbital Rust Rewrite Spec
 
-Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30), post-fix re-verification done (2026-12-01). The legacy C#/WPF source is retained for reference; CI and release packaging now build the Rust crate at `orbital/`.
+Status: Implementation complete (Phases 0–3), manual desktop verification done (2026-11-30), post-fix re-verification done (2026-12-01). The legacy C#/WPF source has been removed; CI and release packaging build the Rust crate at the repository root.
 
 ## 1. Why Rewrite (Rationale)
 
@@ -102,7 +102,6 @@ Alternatives evaluated: Slint (1.x stable, .slint DSL, accesskit) rejected — G
 Suggested Cargo workspace (single crate is acceptable for v1; split later):
 
 ```
-orbital/
   src/
     main.rs            # entry, hook install, tray, egui loop
     config.rs          # settings.json load/save/normalize, portable vs installed
@@ -392,11 +391,11 @@ Bugs found and fixed during the test:
 
 ## 12. Implementation status (2026-11-30)
 
-Phase 0 (spike), Phase 1 (core loop), Phase 2 (settings/LLM/popup/i18n/themes/sounds) and Phase 3 (updates/packaging) are implemented in `orbital/`. Each phase is a separate commit. `cargo build --release` and `cargo test` pass (22 tests).
+Phase 0 (spike), Phase 1 (core loop), Phase 2 (settings/LLM/popup/i18n/themes/sounds) and Phase 3 (updates/packaging) are implemented in the repository root. Each phase is a separate commit. `cargo build --release` and `cargo test` pass (22 tests).
 
 Phase 3 packaging details:
 - `scripts/Build-Installer.ps1` builds the Rust exe and feeds `publish/installer/` to the unchanged Inno Setup script; `scripts/Build-Portable.ps1` builds with `--features portable` and zips only `Orbital.exe`.
-- `.github/workflows/release.yml` now uses `dtolnay/rust-toolchain@stable`, rewrites the version in `orbital/Cargo.toml` from the tag, and keeps the same release asset names.
+- `.github/workflows/release.yml` now uses `dtolnay/rust-toolchain@stable`, rewrites the version in `Cargo.toml` from the tag, and keeps the same release asset names.
 - Legacy `%APPDATA%/Orbit` → `%APPDATA%/Orbital` migration is implemented in `config::load`; portable settings live beside the exe via the `portable` feature.
 - Update check uses the GitHub latest-release API, skips prereleases, compares semver, downloads `Orbital-<version>-Setup.exe` to `%TEMP%`, updates the tray tooltip, and the tray "Restart (update)" item writes `%TEMP%/orbital-update-restart.flag` before a silent installer run.
 

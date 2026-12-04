@@ -5,7 +5,7 @@ $Root = Split-Path $PSScriptRoot -Parent
 Push-Location $Root
 
 try {
-    $manifest = Get-Content (Join-Path $Root 'orbital\Cargo.toml') -Raw
+    $manifest = Get-Content (Join-Path $Root 'Cargo.toml') -Raw
     if ($manifest -match '(?m)^version\s*=\s*"([^"]+)"') {
         $Version = $Matches[1]
     } else {
@@ -13,8 +13,8 @@ try {
     }
     Write-Host "Building portable package for Orbital v$Version" -ForegroundColor Cyan
 
-    $targetDir = Join-Path $Root 'orbital\target-portable'
-    & cargo build --release --manifest-path (Join-Path $Root 'orbital\Cargo.toml') --features portable --target-dir $targetDir
+    $targetDir = Join-Path $Root 'target-portable'
+    & cargo build --release --manifest-path (Join-Path $Root 'Cargo.toml') --features portable --target-dir $targetDir
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 
     $folderName = "Orbital-$Version"

@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           $ver = '${{ steps.version.outputs.version }}'
-          $path = 'orbital/Cargo.toml'
+          $path = 'Cargo.toml'
           $content = Get-Content $path -Raw
           $content = $content -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$ver`""
           Set-Content $path $content
@@ -44,10 +44,10 @@ jobs:
       - name: Build installer binary
         shell: pwsh
         run: |
-          cargo build --release --manifest-path orbital/Cargo.toml
+          cargo build --release --manifest-path Cargo.toml
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
           New-Item -ItemType Directory -Force -Path publish/installer | Out-Null
-          Copy-Item orbital/target/release/Orbital.exe publish/installer/
+          Copy-Item target/release/Orbital.exe publish/installer/
 
       - name: Compile installer with Inno Setup
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
@@ -58,7 +58,7 @@ jobs:
       - name: Build portable binary
         shell: pwsh
         run: |
-          cargo build --release --manifest-path orbital/Cargo.toml --features portable --target-dir orbital/target-portable
+          cargo build --release --manifest-path Cargo.toml --features portable --target-dir target-portable
           if ($LASTEXITCODE -ne 0) { throw "cargo portable build failed" }
 
       - name: Package portable zip
@@ -68,7 +68,7 @@ jobs:
           $folder = "Orbital-$ver"
           $staging = "publish/staging/$folder"
           New-Item -ItemType Directory -Force -Path $staging | Out-Null
-          Copy-Item orbital/target-portable/release/Orbital.exe $staging
+          Copy-Item target-portable/release/Orbital.exe $staging
           Compress-Archive -Path $staging -DestinationPath "dist/Orbital-$ver-Portable.zip"
 
       - name: List dist artifacts

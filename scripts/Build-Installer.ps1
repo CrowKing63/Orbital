@@ -5,7 +5,7 @@ $Root = Split-Path $PSScriptRoot -Parent
 Push-Location $Root
 
 try {
-    $manifest = Get-Content (Join-Path $Root 'orbital\Cargo.toml') -Raw
+    $manifest = Get-Content (Join-Path $Root 'Cargo.toml') -Raw
     if ($manifest -match '(?m)^version\s*=\s*"([^"]+)"') {
         $Version = $Matches[1]
     } else {
@@ -15,10 +15,10 @@ try {
 
     $publishDir = Join-Path $Root 'publish\installer'
     New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
-    & cargo build --release --manifest-path (Join-Path $Root 'orbital\Cargo.toml')
+    & cargo build --release --manifest-path (Join-Path $Root 'Cargo.toml')
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 
-    Copy-Item (Join-Path $Root 'orbital\target\release\Orbital.exe') $publishDir -Force
+    Copy-Item (Join-Path $Root 'target\release\Orbital.exe') $publishDir -Force
 
     $iscc = $null
     $candidates = @(

@@ -3,6 +3,9 @@ bin/
 obj/
 publish/
 dist/
+/target/
+/target-portable/
+__pycache__/
 
 # Visual Studio
 .vs/
