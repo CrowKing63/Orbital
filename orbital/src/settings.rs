@@ -14,8 +14,6 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const HEADER_H: f32 = 56.0;
 
-const FOOTER_H: f32 = 64.0;
-
 const CONTENT_PAD: f32 = 20.0;
 
 const SIDEBAR_W: f32 = 180.0;
@@ -37,17 +35,15 @@ fn build_visuals(theme: Theme) -> egui::Visuals {
 
 pub fn run() -> i32 {
     let (settings, _) = config::load();
-    let mut app = SettingsApp::new(settings);
+    let app = SettingsApp::new(settings);
     let options = eframe::NativeOptions {
         centered: true,
         viewport: ViewportBuilder::default()
             .with_title("Orbital Settings")
-            .with_inner_size(egui::vec2(700.0 + SIDEBAR_W, 560.0))
+            .with_inner_size(egui::vec2(700.0 + SIDEBAR_W, 600.0))
             .with_min_inner_size(egui::vec2(560.0, 560.0)),
         ..Default::default()
     };
-    let exit_code = std::sync::Arc::new(std::sync::Mutex::new(0i32));
-    let captured = exit_code.clone();
     let _ = eframe::run_native(
         "Orbital",
         options,
@@ -73,12 +69,10 @@ pub fn run() -> i32 {
                     style.spacing.scroll.active_handle_opacity = 0.85;
                 });
             }
-            app.exit_code = captured;
             Ok(Box::new(app) as Box<dyn eframe::App>)
         }),
     );
-    let code = *exit_code.lock().unwrap();
-    code
+    0
 }
 
 struct SettingsApp {
@@ -92,10 +86,12 @@ struct SettingsApp {
     pack_path: String,
     new_action_name: String,
     new_action_icon: String,
-    exit_code: std::sync::Arc<std::sync::Mutex<i32>>,
     applied_theme: Theme,
     pal: themes::Palette,
     active_section: usize,
+    last_saved: AppSettings,
+    dirty_since: Option<std::time::Instant>,
+    api_key_focused: bool,
 }
 
 impl SettingsApp {
@@ -103,6 +99,7 @@ impl SettingsApp {
         let key_configured = !settings.encrypted_api_key.is_empty();
         let pal = themes::Palette::for_theme(settings.theme);
         let applied_theme = settings.theme;
+        let last_saved = settings.clone();
         Self {
             settings,
             api_key_input: String::new(),
@@ -114,10 +111,12 @@ impl SettingsApp {
             pack_path: String::new(),
             new_action_name: String::new(),
             new_action_icon: String::new(),
-            exit_code: std::sync::Arc::new(std::sync::Mutex::new(0)),
             applied_theme,
             pal,
             active_section: 0,
+            last_saved,
+            dirty_since: None,
+            api_key_focused: false,
         }
     }
     fn set_status(&mut self, kind: StatusKind, text: String) {
@@ -135,31 +134,60 @@ impl SettingsApp {
             self.status = text;
         }
     }
-    fn save(&mut self) {
-        if !self.api_key_input.is_empty() {
+    fn save(&mut self, skip_key: bool) -> bool {
+        let mut key_saved = false;
+        if !skip_key && !self.api_key_input.is_empty() {
             match crate::dpapi::protect(&self.api_key_input) {
-                Ok(encoded) => self.settings.encrypted_api_key = encoded,
+                Ok(encoded) => {
+                    self.settings.encrypted_api_key = encoded;
+                    key_saved = true;
+                }
                 Err(e) => {
                     self.set_status(StatusKind::Error, format!("API key encryption failed: {e}"));
-                    return;
+                    return false;
                 }
             }
         }
         config::normalize(&mut self.settings);
         if let Err(e) = config::save(&self.settings) {
             self.set_status(StatusKind::Error, format!("Save failed: {e}"));
-            return;
+            return false;
         }
         if let Err(e) = config::apply_startup(self.settings.run_at_startup) {
             self.set_status(
                 StatusKind::Error,
                 format!("Settings saved; startup toggle failed: {e}"),
             );
-            return;
+            return false;
         }
         self.key_configured = !self.settings.encrypted_api_key.is_empty();
         self.set_status(StatusKind::Success, "Settings saved".into());
-        self.api_key_input.clear();
+        if key_saved {
+            self.api_key_input.clear();
+        }
+        true
+    }
+    fn auto_save(&mut self) {
+        let settings_dirty = self.settings != self.last_saved;
+        let key_pending = !self.api_key_input.is_empty() && !self.api_key_focused;
+        if !settings_dirty && !key_pending {
+            self.dirty_since = None;
+            return;
+        }
+        if self.dirty_since.is_none() {
+            self.dirty_since = Some(std::time::Instant::now());
+            return;
+        }
+        if self.dirty_since.unwrap().elapsed() < std::time::Duration::from_millis(500) {
+            return;
+        }
+        let skip_key = !self.api_key_input.is_empty() && self.api_key_focused;
+        if self.save(skip_key) {
+            self.last_saved = self.settings.clone();
+            self.dirty_since = None;
+        } else {
+            self.dirty_since = Some(std::time::Instant::now());
+        }
     }
     fn hotkey_label(&self) -> String {
         let modifiers = self.settings.hotkey_modifiers;
@@ -183,9 +211,8 @@ impl SettingsApp {
             StatusKind::None => Color32::TRANSPARENT,
         }
     }
-    fn draw_title_row(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+    fn draw_title_row(&mut self, ui: &mut egui::Ui) {
         let locale = self.settings.language.clone();
-        let exit_label = i18n::text(&locale, "Str_TrayExit");
         let github_label = i18n::text(&locale, "Str_GitHubLink");
         let pal = self.pal;
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -222,81 +249,37 @@ impl SettingsApp {
             ui.painter()
                 .galley(version_pos, version_galley, self.pal.text_secondary);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let exit_resp = ui.add(
-                    egui::Button::new(RichText::new(exit_label).size(13.0).color(pal.text))
-                        .fill(pal.button)
-                        .corner_radius(CornerRadius::same(18))
-                        .min_size(egui::vec2(70.0, 32.0))
-                        .stroke(Stroke::new(1.0, pal.border)),
-                );
-                if exit_resp.clicked() {
-                    *self.exit_code.lock().unwrap() = 42;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-                ui.add_space(6.0);
                 ui.hyperlink_to(
                     RichText::new(github_label)
                         .size(13.0)
                         .color(pal.accent_text),
                     "https://github.com/CrowKing63/Orbital",
                 );
-            });
-        });
-    }
-    fn draw_footer(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let locale = self.settings.language.clone();
-        let save_label = i18n::text(&locale, "Str_Save");
-        let cancel_label = i18n::text(&locale, "Str_Cancel");
-        let pal = self.pal;
-        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-            if !self.status.is_empty() {
-                let status_color = self.status_color();
-                if self.status_kind == StatusKind::Success {
-                    let galley = ui.painter().layout_no_wrap(
-                        "\u{E73E}".to_string(),
-                        FontId::new(14.0, FontFamily::Name("MDL2".into())),
+                if !self.status.is_empty() {
+                    let status_color = self.status_color();
+                    ui.add_space(12.0);
+                    let (status_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(190.0, 20.0), Sense::hover());
+                    let painter = ui.painter_at(status_rect);
+                    let mut x = status_rect.left();
+                    let cy = status_rect.center().y;
+                    if self.status_kind == StatusKind::Success {
+                        let icon_galley = painter.layout_no_wrap(
+                            "\u{E73E}".to_string(),
+                            FontId::new(14.0, FontFamily::Name("MDL2".into())),
+                            status_color,
+                        );
+                        let icon_pos = egui::pos2(x, cy - icon_galley.size().y / 2.0);
+                        painter.galley(icon_pos, icon_galley, self.pal.text_secondary);
+                        x += 14.0 + 6.0;
+                    }
+                    let text_galley = painter.layout_no_wrap(
+                        self.status.clone(),
+                        FontId::new(12.0, FontFamily::Proportional),
                         status_color,
                     );
-                    let (_, icon_rect) = ui.allocate_space(egui::vec2(14.0, 14.0));
-                    let icon_pos = egui::pos2(
-                        icon_rect.left(),
-                        icon_rect.center().y - galley.size().y / 2.0,
-                    );
-                    ui.painter()
-                        .galley(icon_pos, galley, self.pal.text_secondary);
-                    ui.add_space(6.0);
-                }
-                ui.label(
-                    RichText::new(self.status.clone())
-                        .size(12.0)
-                        .color(status_color),
-                );
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let save_resp = ui.add(
-                    egui::Button::new(
-                        RichText::new(save_label)
-                            .strong()
-                            .size(13.0)
-                            .color(pal.on_accent),
-                    )
-                    .fill(pal.accent)
-                    .corner_radius(CornerRadius::same(18))
-                    .min_size(egui::vec2(92.0, 36.0)),
-                );
-                if save_resp.clicked() {
-                    self.save();
-                }
-                ui.add_space(6.0);
-                let cancel_resp = ui.add(
-                    egui::Button::new(RichText::new(cancel_label).size(13.0).color(pal.text))
-                        .fill(pal.button)
-                        .corner_radius(CornerRadius::same(18))
-                        .min_size(egui::vec2(80.0, 36.0))
-                        .stroke(Stroke::new(1.0, pal.border)),
-                );
-                if cancel_resp.clicked() {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    let text_pos = egui::pos2(x, cy - text_galley.size().y / 2.0);
+                    painter.galley(text_pos, text_galley, status_color);
                 }
             });
         });
@@ -431,11 +414,12 @@ impl SettingsApp {
                         .galley(text_pos, text_galley, self.pal.text_secondary);
                     ui.add_space(4.0);
                 }
-                TextEdit::singleline(&mut self.api_key_input)
+                let api_key_resp = TextEdit::singleline(&mut self.api_key_input)
                     .font(FontId::new(12.0, FontFamily::Monospace))
                     .password(true)
                     .desired_width(f32::INFINITY)
                     .ui(ui);
+                self.api_key_focused = api_key_resp.has_focus();
             });
         });
     }
@@ -1415,21 +1399,18 @@ impl eframe::App for SettingsApp {
             self.pal = themes::Palette::for_theme(self.settings.theme);
             ctx.set_visuals(build_visuals(self.settings.theme));
         }
+        self.auto_save();
         let rect = root_ui.available_rect_before_wrap();
         let w = rect.width();
         let title_rect = egui::Rect::from_min_size(rect.min, egui::vec2(w, HEADER_H));
-        let footer_rect = egui::Rect::from_min_size(
-            rect.min + egui::vec2(0.0, rect.height() - FOOTER_H),
-            egui::vec2(w, FOOTER_H),
-        );
-        let middle_h = rect.height() - HEADER_H - FOOTER_H;
+        let middle_h = rect.height() - HEADER_H;
         let sidebar_rect = egui::Rect::from_min_size(
             rect.min + egui::vec2(CONTENT_PAD, HEADER_H),
             egui::vec2(SIDEBAR_W, middle_h),
         );
         let content_rect = egui::Rect::from_min_max(
             egui::pos2(CONTENT_PAD + SIDEBAR_W + SIDE_GAP, HEADER_H),
-            rect.max - egui::vec2(0.0, FOOTER_H),
+            rect.max,
         );
         root_ui.painter().rect_filled(title_rect, 0.0, self.pal.bar);
         root_ui.painter().line_segment(
@@ -1444,7 +1425,7 @@ impl eframe::App for SettingsApp {
                 ))
                 .layout(Layout::top_down(Align::Center)),
         );
-        self.draw_title_row(&mut title_ui, &ctx);
+        self.draw_title_row(&mut title_ui);
         let mut sidebar_ui = root_ui.new_child(
             UiBuilder::new()
                 .max_rect(sidebar_rect)
@@ -1474,22 +1455,5 @@ impl eframe::App for SettingsApp {
                 }
                 ui.add_space(10.0);
             });
-        root_ui
-            .painter()
-            .rect_filled(footer_rect, 0.0, self.pal.bar);
-        root_ui.painter().line_segment(
-            [footer_rect.left_top(), footer_rect.right_top()],
-            Stroke::new(1.0, self.pal.border),
-        );
-        let footer_content_rect = egui::Rect::from_min_size(
-            footer_rect.min + egui::vec2(CONTENT_PAD, 0.0),
-            egui::vec2(w - CONTENT_PAD * 2.0, FOOTER_H),
-        );
-        let mut footer_ui = root_ui.new_child(
-            UiBuilder::new()
-                .max_rect(footer_content_rect)
-                .layout(Layout::top_down(Align::Center)),
-        );
-        self.draw_footer(&mut footer_ui, &ctx);
     }
 }

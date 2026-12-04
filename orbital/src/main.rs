@@ -68,6 +68,11 @@ fn run_parent() {
     config::normalize(&mut settings);
     hooks::configure_hotkey(settings.hotkey_modifiers, settings.hotkey_virtual_key);
 
+    let settings_path = config::config_path();
+    let mut last_settings_mtime = std::fs::metadata(&settings_path)
+        .and_then(|m| m.modified())
+        .ok();
+
     let (event_tx, event_rx) = std::sync::mpsc::channel::<hooks::TriggerEvent>();
     hooks::set_event_sender(event_tx);
     match hooks::install() {
@@ -153,21 +158,36 @@ fn run_parent() {
             }
         }
 
-        if let Some(c) = settings_child.as_mut() {
-            if let Ok(Some(status)) = c.try_wait() {
-                let code = status.code().unwrap_or(0);
-                settings_child = None;
-                if code == 42 {
-                    quit = true;
-                } else {
-                    let (loaded, recovered) = config::load();
-                    if recovered {
-                        trace::log("settings recovered");
+        if let Some(stamp) = last_settings_mtime {
+            if let Ok(meta) = std::fs::metadata(&settings_path) {
+                if let Ok(mt) = meta.modified() {
+                    if mt != stamp {
+                        last_settings_mtime = Some(mt);
+                        let (loaded, recovered) = config::load();
+                        if recovered {
+                            trace::log("settings recovered");
+                        }
+                        settings = loaded;
+                        hooks::configure_hotkey(
+                            settings.hotkey_modifiers,
+                            settings.hotkey_virtual_key,
+                        );
+                        trace::log("settings reloaded");
                     }
-                    settings = loaded;
-                    hooks::configure_hotkey(settings.hotkey_modifiers, settings.hotkey_virtual_key);
-                    trace::log("settings reloaded");
                 }
+            }
+        }
+
+        if let Some(c) = settings_child.as_mut() {
+            if let Ok(Some(_)) = c.try_wait() {
+                settings_child = None;
+                let (loaded, recovered) = config::load();
+                if recovered {
+                    trace::log("settings recovered");
+                }
+                settings = loaded;
+                hooks::configure_hotkey(settings.hotkey_modifiers, settings.hotkey_virtual_key);
+                trace::log("settings reloaded");
             }
         }
 
