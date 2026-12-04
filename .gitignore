@@ -3,6 +3,7 @@ bin/
 obj/
 publish/
 dist/
+msix-dist/
 /target/
 /target-portable/
 __pycache__/
