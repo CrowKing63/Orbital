@@ -98,7 +98,7 @@ fn run_parent() {
     let (llm_tx, llm_rx) = std::sync::mpsc::channel::<LlmOutcome>();
     let (update_tx, update_rx) = std::sync::mpsc::channel::<Option<updates::PendingUpdate>>();
     std::thread::spawn(move || {
-        let _ = update_tx.send(updates::check("0.5.3"));
+        let _ = update_tx.send(updates::check(env!("CARGO_PKG_VERSION")));
     });
 
     let mut pending_update: Option<updates::PendingUpdate> = None;
