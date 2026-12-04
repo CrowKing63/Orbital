@@ -109,7 +109,6 @@ jobs:
           $msixVer = (($ver -split '-')[0]) + '.0'
           $manifest = Get-Content msix/AppxManifest.xml -Raw
           $manifest = $manifest -replace 'Version="0\.0\.0\.0"', "Version=`"$($msixVer)`""
-          $manifest = $manifest -replace 'Publisher="CN=REPLACE_ME"', "Publisher=`"$($cert.Subject)`""
           Set-Content (Join-Path $stage 'AppxManifest.xml') $manifest
 
           $msixDir = Join-Path (Get-Location).Path 'msix-dist'

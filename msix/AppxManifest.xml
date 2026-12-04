@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ToastBar MSIX package manifest.
-  The CI release workflow rewrites two placeholders at build time:
-    Publisher="CN=REPLACE_ME"  -> the subject DN of the self-signed code-signing
-                                  certificate generated for the run (New-SelfSignedCertificate
-                                  renders it as e.g. "CN=CrowKing63, O=CrowKing63, ...")
-    Version="0.0.0.0"          -> <tag version>.0 (MSIX versions are 4-part)
+  Name and Publisher are the Microsoft Store-assigned identity values (Partner Center:
+  Packages page shows the required values). The CI release workflow only rewrites:
+    Version="0.0.0.0" -> <tag version>.0 (MSIX versions are 4-part)
   Everything else is static. Built by .github/workflows/release.yml; the .msix is
   uploaded as a workflow artifact only (never attached to the GitHub Release).
 -->
@@ -16,8 +14,8 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="CrowKing63.ToastBar"
-    Publisher="CN=REPLACE_ME"
+    Name="CrowKing63.ToastBar_bz4khnyqz3t80"
+    Publisher="CN=4359A7FD-BCFE-4383-BAF1-A1E18C9DE98A"
     Version="0.0.0.0" />
 
   <Properties>
