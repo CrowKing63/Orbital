@@ -77,32 +77,14 @@
   .tagline { margin-top: 12px; font-size: 18px; color: var(--text-mid); max-width: 560px; margin-left: auto; margin-right: auto; }
   .hero-actions { margin-top: 28px; display: flex; gap: 12px; justify-content: center; }
 
-  /* ── Hero visual: the pill over selected text ── */
+  /* ── Hero visual: live demo ── */
   .scene {
-    margin: 56px auto 0; max-width: 720px;
+    margin: 56px auto 0; max-width: 620px;
     background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-    padding: 36px 40px 40px; position: relative;
+    padding: 10px; position: relative;
     box-shadow: 0 8px 30px rgba(0,0,0,.25);
   }
-  .scene p { color: var(--text-mid); font-size: 15px; margin-bottom: 14px; }
-  .sel { background: rgba(196,181,253,.30); color: var(--text-high); border-radius: 3px; padding: 1px 2px; }
-
-  .pill {
-    position: absolute; left: 50%; top: -12px; transform: translateX(-50%);
-    background: rgba(29,31,39,.88);
-    border: 1.5px solid rgba(196,181,253,.60);
-    backdrop-filter: blur(16px) saturate(1.3);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    border-radius: 999px; padding: 4px 8px; z-index: 2;
-    box-shadow: 0 0 20px rgba(196,181,253,.30), 0 10px 28px rgba(0,0,0,.40);
-  }
-  .pill-body { display: flex; gap: 2px; align-items: center; }
-  .pill-btn {
-    height: 36px; padding: 0 12px; border-radius: 16px; font-size: 12px;
-    color: var(--text-mid); background: transparent; white-space: nowrap;
-    display: inline-flex; align-items: center;
-  }
-  .pill-btn.active { color: var(--accent); font-weight: 600; background: rgba(196,181,253,.14); }
+  .scene img { width: 100%; border-radius: 8px; display: block; }
 
   /* ── Sections ─────────────────────────────── */
   section.wrap { padding: 32px 0; }
@@ -146,7 +128,6 @@
   @media (max-width: 720px) {
     .steps, .grid, .dl-grid { grid-template-columns: 1fr; }
     .hero h1 { font-size: 32px; }
-    .pill { min-width: 0; width: calc(100% - 48px); }
     .nav-links a:not(.btn) { display: none; }
   }
 </style>
@@ -172,17 +153,8 @@
     <a class="btn btn-ghost" href="https://github.com/CrowKing63/ToastBar">View on GitHub</a>
   </div>
 
-  <div class="scene" aria-hidden="true">
-    <div class="pill">
-      <div class="pill-body">
-        <span class="pill-btn active">Replace</span>
-        <span class="pill-btn">Copy</span>
-        <span class="pill-btn">Popup</span>
-        <span class="pill-btn">Search</span>
-      </div>
-    </div>
-    <p>The quick brown fox jumps over the <span class="sel">lazy dog near the riverbank</span>, and the farmer watched from the porch.</p>
-    <p>It was a quiet afternoon, the kind that makes you forget your phone is in your pocket.</p>
+  <div class="scene">
+    <img src="assets/toastbar-demo.gif" alt="ToastBar showing a floating action bar above selected text in a text editor">
   </div>
 </header>
 

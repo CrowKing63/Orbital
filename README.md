@@ -4,6 +4,10 @@
 
 ToastBar is a lightweight Windows tray app that pops up an AI-powered action bar whenever you select text, letting you translate, summarize, rewrite, search, or run any custom prompt in one click, right where you're working.
 
+<p align="center">
+  <img src="docs/assets/toastbar-demo.gif" alt="ToastBar action bar popping up above selected text in a text editor" width="560">
+</p>
+
 ---
 
 ## How It Works
